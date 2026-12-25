@@ -64,7 +64,7 @@ Download the file for your device from the [latest release](https://github.com/J
 | Windows 10 or 11 | `…-windows-x64.zip` | Extract it and start `JSP-MileageTracker.exe` |
 | macOS, Apple Silicon | `…-macos-arm64.dmg` | Drag the application to Applications |
 | Debian, Ubuntu | `…_linux-x64.deb` | `sudo apt install ./mileage-tracker_0.1.0_linux-x64.deb` |
-| Other Linux | `…-linux-x64.tar.gz` | Extract it and start `mileage-tracker/bin/mileage-tracker` |
+| Other Linux | `…-linux-x64.tar.gz` | Extract it and start `JSP-MileageTracker/bin/JSP-MileageTracker` |
 | Android 8.0 or later | `….apk` | Open it on the phone and allow the installation |
 
 The desktop packages have the Java runtime they need. They are not signed with a certificate that Windows or Apple knows:
