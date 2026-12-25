@@ -13,7 +13,15 @@ MILEAGE_TRACKER_DATA=/tmp/mt ./gradlew -PdesktopOnly :desktopApp:run   # with a 
 ./gradlew -PdesktopOnly ktlintCheck :shared:jvmTest :desktopApp:test checkLicences
 ./gradlew :androidApp:phoneDebugAndroidTest                            # on an emulated phone that Gradle sets up
 ./gradlew -PdesktopOnly screenshots                                    # the README pictures, in both languages
+./scripts/package.sh                                                   # the packages of this operating system, in dist/
 ```
+
+## Releases
+
+A tag `vX.Y.Z` of the version in `gradle.properties` publishes a release. `CHANGELOG.md` and
+`.github/release-notes-vX.Y.Z.md` must have it first. The APK is signed with the key in the repository's secrets
+`MILEAGE_TRACKER_KEYSTORE_BASE64`, `MILEAGE_TRACKER_KEYSTORE_PASSWORD`, `MILEAGE_TRACKER_KEY_ALIAS` and
+`MILEAGE_TRACKER_KEY_PASSWORD`. Without them it gets a key made for that build only, and says so in its name.
 
 ## Guidelines
 
@@ -23,5 +31,5 @@ MILEAGE_TRACKER_DATA=/tmp/mt ./gradlew -PdesktopOnly :desktopApp:run   # with a 
 - Never change a released version of the database in `Schema.kt`. Add the next one.
 - Every text is in `Strings.kt` in both languages. A missing one does not compile.
 - When the interface changes, draw the pictures again.
-- A new library needs a licence that suits MIT, and a good reason.
+- A new library needs a licence that suits MIT, and a good reason. The applications show `notices/licences.txt`.
 - The application must not send journeys or locations to third parties.

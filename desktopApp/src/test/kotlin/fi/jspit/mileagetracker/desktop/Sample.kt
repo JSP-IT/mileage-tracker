@@ -22,6 +22,9 @@ class TestPlatform(
     override val systemLanguage: Language = Language.EN,
 ) : Platform {
     override val version = "0.1.0"
+
+    override fun licences() = DesktopPlatform().licences()
+
     val files = mutableMapOf<String, String>()
     var cancel = false
 

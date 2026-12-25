@@ -1,7 +1,11 @@
 # JSP-MileageTracker
 
 [![CI](https://github.com/JSP-IT/mileage-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JSP-IT/mileage-tracker/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/JSP-IT/mileage-tracker)](https://github.com/JSP-IT/mileage-tracker/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20Multiplatform-7F52FF?logo=kotlin&logoColor=white)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Windows, macOS and Linux](https://img.shields.io/badge/desktop-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 A mileage log for Android, Windows, macOS and Linux: vehicles, journeys, odometer
 readings and compensation per kilometre. In Finnish and English. Everything stays on the device: no account, no network
@@ -10,8 +14,6 @@ connections and no location tracking.
 By JSP-IT Solutions.
 
 ![The journeys of a month with their total distance and compensation](docs/screenshots/journeys.png)
-
-> **In development.** There is no release yet. See [what is missing](#not-yet).
 
 ## Features
 
@@ -51,6 +53,24 @@ By JSP-IT Solutions.
 | **Korvaukset** | **Tumma teema** |
 
 </details>
+
+## Installation
+
+Download the file for your device from the [latest release](https://github.com/JSP-IT/mileage-tracker/releases/latest).
+`SHA256SUMS` has the checksums.
+
+| Device | File | How |
+| --- | --- | --- |
+| Windows 10 or 11 | `…-windows-x64.zip` | Extract it and start `JSP-MileageTracker.exe` |
+| macOS, Apple Silicon | `…-macos-arm64.dmg` | Drag the application to Applications |
+| Debian, Ubuntu | `…_linux-x64.deb` | `sudo apt install ./mileage-tracker_0.1.0_linux-x64.deb` |
+| Other Linux | `…-linux-x64.tar.gz` | Extract it and start `mileage-tracker/bin/mileage-tracker` |
+| Android 8.0 or later | `….apk` | Open it on the phone and allow the installation |
+
+The desktop packages have the Java runtime they need. They are not signed with a certificate that Windows or Apple knows:
+Windows may ask you to choose *More info → Run anyway*, and macOS to allow the application in *System Settings → Privacy
+& Security*. The application is not in Google Play. The release notes tell which key the APK is signed with, and what that
+means for updates.
 
 ## How the compensation is calculated
 
@@ -93,7 +113,6 @@ removing the application deletes the journeys. See [SECURITY.md](SECURITY.md) fo
   [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). The records already have permanent identifiers
   and versions for this.
 - Measuring a distance by location: only when you start it, with your consent, and without storing the route.
-- Installation packages.
 - iOS: see [what it would take](docs/ios.md).
 
 ## Building

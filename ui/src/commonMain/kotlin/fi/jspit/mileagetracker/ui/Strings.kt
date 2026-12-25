@@ -117,6 +117,8 @@ interface Strings {
     val deleted: String
     val about: String
     val aboutText: String
+    val licences: String
+    val close: String
 
     fun problem(problem: Problem): String
 
@@ -239,6 +241,8 @@ object En : Strings {
     override val deleted = "Deleted"
     override val about = "About"
     override val aboutText = "The application makes no connections and does not use your location."
+    override val licences = "Open-source licences"
+    override val close = "Close"
 
     override fun problem(problem: Problem) =
         when (problem) {
@@ -380,6 +384,8 @@ object Fi : Strings {
     override val deleted = "Poistettu"
     override val about = "Tietoja"
     override val aboutText = "Sovellus ei ota mitään yhteyksiä eikä käytä sijaintiasi."
+    override val licences = "Avoimen lähdekoodin lisenssit"
+    override val close = "Sulje"
 
     override fun problem(problem: Problem) =
         when (problem) {

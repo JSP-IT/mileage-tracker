@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Only checks. Nothing is published; the APK is kept as a workflow artifact for 14 days.
+# Only checks. Nothing is published; the packages are kept as workflow artifacts for 14 days.
 jobs:
   check:
     name: Lint, test and licences
@@ -30,10 +30,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
-      - name: The changelog has the version
+      - name: The changelog and the release notes have the version
         run: |
           version=$(sed -n 's/^version=//p' gradle.properties)
-          grep -q -e "## \[$version\]" -e "## \[Unreleased\]" CHANGELOG.md
+          grep -q "## \[$version\]" CHANGELOG.md
+          test -f ".github/release-notes-v$version.md"
       - name: Code style
         run: ./gradlew ktlintCheck --console=plain
       - name: Tests
@@ -96,5 +97,32 @@ jobs:
         with:
           name: apk
           path: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  packages:
+    name: Packages (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build the packages and start the application
+        shell: bash
+        run: ./scripts/package.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ matrix.os }}
+          path: dist/*
           retention-days: 14
           if-no-files-found: error

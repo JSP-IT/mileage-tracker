@@ -29,6 +29,12 @@ class AndroidPlatform(
             return if (locales[0].language == "fi") Language.FI else Language.EN
         }
 
+    override fun licences(): String =
+        context.assets
+            .open("licences.txt")
+            .bufferedReader()
+            .use { it.readText() }
+
     override suspend fun saveFile(
         name: String,
         content: ByteArray,

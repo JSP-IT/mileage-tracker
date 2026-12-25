@@ -2,10 +2,11 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 
-// The task checkLicences, for the applications: every library that is shipped has a licence that suits MIT. The name of
+// The task checkLicences, for the applications: every library that is shipped has a licence that suits MIT and is in
+// notices/licences.txt, which the applications show. Another licence needs its text there first. The name of
 // the configuration that has them is in the extra property licencesOf.
 val shipped = extra["licencesOf"] as String
-val allowed = listOf("apache", "mit", "bsd", "public domain")
+val allowed = listOf("apache")
 
 val factory: DocumentBuilderFactory =
     DocumentBuilderFactory.newInstance().apply { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }

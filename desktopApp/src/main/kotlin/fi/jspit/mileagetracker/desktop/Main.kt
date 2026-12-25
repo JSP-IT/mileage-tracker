@@ -40,6 +40,8 @@ class DesktopPlatform : Platform {
 
     override val systemLanguage: Language get() = if (Locale.getDefault().language == "fi") Language.FI else Language.EN
 
+    override fun licences(): String = DesktopPlatform::class.java.getResource("/licences.txt")!!.readText()
+
     override suspend fun saveFile(
         name: String,
         content: ByteArray,

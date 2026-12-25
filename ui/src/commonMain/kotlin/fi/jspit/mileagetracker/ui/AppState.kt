@@ -97,6 +97,11 @@ sealed interface Question {
     data class Discard(
         val then: () -> Unit,
     ) : Question
+
+    /** Not a question, but on top of everything too. */
+    data class Licences(
+        val text: String,
+    ) : Question
 }
 
 /**
@@ -339,6 +344,12 @@ class AppState(
             val changed = journeysThatChange { all -> all.filter { it.id != rate.id } }
             val text: ((Strings) -> String)? = if (changed == 0) null else ({ it.changesReportsText(changed) })
             question = Question.Delete({ it.deleteRate }, text) { store({ it.deleted }) { deleteRate(rate.id) } }
+        }
+
+    fun showLicences() =
+        work {
+            val text = withContext(io) { platform.licences() }
+            question = Question.Licences(text)
         }
 
     fun askToDeleteAll() {

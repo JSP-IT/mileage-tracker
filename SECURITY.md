@@ -20,5 +20,6 @@ A mileage log tells where a person has been and when.
 - **Database:** only bound parameters, and the rules that must always hold are in the database too.
 - **Repository:** gitleaks scans the full history on every change, and OSV-Scanner the libraries, next to GitHub's own
   scanning.
+- **Packages:** GitHub Actions builds them from the tagged source and publishes their SHA-256 checksums.
 
 The database is not encrypted by the application. Use the encryption of the phone or the computer.

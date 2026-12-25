@@ -20,6 +20,27 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    sourceSets {
+        named("main") { assets.srcDir(rootProject.file("notices")) }
+    }
+
+    // The release workflow gives the key. Without one, the APK of a release build is not signed.
+    signingConfigs {
+        val keystore = providers.environmentVariable("MILEAGE_TRACKER_KEYSTORE").orNull
+        if (!keystore.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("MILEAGE_TRACKER_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("MILEAGE_TRACKER_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("MILEAGE_TRACKER_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        release { signingConfig = signingConfigs.findByName("release") }
+    }
+
     // Not minified: the code of a release is the same that the tests run.
     testOptions {
         managedDevices {
