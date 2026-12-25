@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -52,7 +51,7 @@ class PhoneTest {
         see("Office – Customer")
 
         press("Settings")
-        pressBack()
+        phone.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         see("Office – Customer")
     }
 

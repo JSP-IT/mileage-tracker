@@ -17,7 +17,11 @@ class AndroidPlatform(
     var askForFile: ((String) -> Unit)? = null
     private var answer: CompletableDeferred<Uri?>? = null
 
-    override val version: String get() = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    override val version: String
+        get() {
+            val app = context.packageManager.getPackageInfo(context.packageName, 0)
+            return app.versionName.orEmpty()
+        }
 
     override val systemLanguage: Language
         get() = if (context.resources.configuration.locales[0].language == "fi") Language.FI else Language.EN
