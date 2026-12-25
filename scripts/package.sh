@@ -49,7 +49,8 @@ case "$(uname -s)" in
     gradle :desktopApp:createDistributable :desktopApp:packageDeb
     tar -C "$app" -czf "dist/$name-$version-linux-$arch.tar.gz" "$name"
     mv "$binaries"/deb/*.deb "dist/mileage-tracker_${version}_linux-$arch.deb"
-    try xvfb-run -a "$app/$name/bin/$name"
+    # The virtual display has no OpenGL. Without this the application logs an exception before it draws in software.
+    SKIKO_RENDER_API=SOFTWARE try xvfb-run -a "$app/$name/bin/$name"
     ;;
   *)
     echo "Unknown operating system: $(uname -s)" >&2
