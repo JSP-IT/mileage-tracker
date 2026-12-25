@@ -1,0 +1,64 @@
+package fi.jspit.mileagetracker.data
+
+/**
+ * The database, one list of statements for each version. Never change a released one: add the next. Rules that must
+ * always hold are here too, so that a mistake elsewhere cannot break the log.
+ */
+internal object Schema {
+    private const val RATES_OVERLAP = """
+        SELECT RAISE(ABORT, 'rates_overlap') WHERE EXISTS (
+            SELECT 1 FROM rates r
+             WHERE r.id <> NEW.id AND r.vehicle_id IS NEW.vehicle_id
+               AND r.valid_from <= coalesce(NEW.valid_until, '9999-12-31')
+               AND coalesce(r.valid_until, '9999-12-31') >= NEW.valid_from);"""
+
+    val versions: List<List<String>> =
+        listOf(
+            listOf(
+                """
+                CREATE TABLE vehicles (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+                    plate TEXT NOT NULL CHECK (length(plate) <= 20),
+                    archived INTEGER NOT NULL CHECK (archived IN (0, 1)),
+                    version INTEGER NOT NULL CHECK (version > 0)
+                ) STRICT
+                """,
+                """
+                CREATE TABLE journeys (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    vehicle_id TEXT NOT NULL REFERENCES vehicles (id) ON DELETE RESTRICT,
+                    date TEXT NOT NULL CHECK (date IS date(date)),
+                    origin TEXT NOT NULL CHECK (length(origin) BETWEEN 1 AND 120),
+                    destination TEXT NOT NULL CHECK (length(destination) BETWEEN 1 AND 120),
+                    purpose TEXT NOT NULL CHECK (length(purpose) <= 200),
+                    kind TEXT NOT NULL CHECK (kind IN ('BUSINESS', 'PRIVATE')),
+                    meters INTEGER NOT NULL CHECK (meters BETWEEN 1 AND 10000000),
+                    odometer_start INTEGER CHECK (odometer_start BETWEEN 0 AND 9999999),
+                    odometer_end INTEGER CHECK (odometer_end BETWEEN 0 AND 9999999),
+                    notes TEXT NOT NULL CHECK (length(notes) <= 1000),
+                    version INTEGER NOT NULL CHECK (version > 0),
+                    CHECK ((odometer_start IS NULL) = (odometer_end IS NULL)),
+                    CHECK (odometer_end IS NULL OR odometer_end >= odometer_start),
+                    CHECK (kind = 'PRIVATE' OR length(purpose) > 0)
+                ) STRICT
+                """,
+                "CREATE INDEX journeys_date ON journeys (date)",
+                "CREATE INDEX journeys_vehicle ON journeys (vehicle_id, date)",
+                """
+                CREATE TABLE rates (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    vehicle_id TEXT REFERENCES vehicles (id) ON DELETE CASCADE,
+                    valid_from TEXT NOT NULL CHECK (valid_from IS date(valid_from)),
+                    valid_until TEXT CHECK (valid_until IS date(valid_until)),
+                    per_km INTEGER NOT NULL CHECK (per_km BETWEEN 1 AND 1000000),
+                    version INTEGER NOT NULL CHECK (version > 0),
+                    CHECK (valid_until IS NULL OR valid_until >= valid_from)
+                ) STRICT
+                """,
+                "CREATE TRIGGER rates_insert BEFORE INSERT ON rates BEGIN $RATES_OVERLAP END",
+                "CREATE TRIGGER rates_update BEFORE UPDATE ON rates BEGIN $RATES_OVERLAP END",
+                "CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT",
+            ),
+        )
+}

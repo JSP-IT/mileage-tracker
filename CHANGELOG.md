@@ -1,0 +1,16 @@
+# Changelog
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Android and desktop applications with the same interface and rules, in Finnish and English, light and dark.
+- Vehicles, and journeys with a date, places, purpose, business or private use, distance, odometer readings and notes.
+- Warnings before saving: the same journey twice, a gap or an overlap in the odometer, and a distance that differs from
+  the odometer.
+- Compensation rates per kilometre with the days they are in force, for all vehicles or for one.
+- Totals of a month or a year, and their export as CSV.
+- Everything is kept on the device in SQLite. No network connections, no location and no Android permissions.
