@@ -51,6 +51,7 @@ class PhoneTest {
         see("Office – Customer")
 
         press("Settings")
+        see("Language")
         phone.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         see("Office – Customer")
     }

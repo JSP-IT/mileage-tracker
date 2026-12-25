@@ -24,7 +24,10 @@ class AndroidPlatform(
         }
 
     override val systemLanguage: Language
-        get() = if (context.resources.configuration.locales[0].language == "fi") Language.FI else Language.EN
+        get() {
+            val locales = context.resources.configuration.locales
+            return if (locales[0].language == "fi") Language.FI else Language.EN
+        }
 
     override suspend fun saveFile(
         name: String,
