@@ -218,6 +218,17 @@ class AppTest {
         }
 
     @Test
+    fun theLicencesCanBeRead() =
+        runComposeUiTest {
+            show()
+            press("Settings")
+            onNodeWithText("Open-source licences").performScrollTo().performClick()
+            see("JSP-MileageTracker is open source under the MIT License.")
+            press("Close")
+            doNotSee("MIT License.")
+        }
+
+    @Test
     fun aCancelledExportSaysNothing() {
         store.fillWithExamples(Language.EN)
         val state = state(store, platform)

@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
@@ -32,7 +34,10 @@ val writeVersion =
         destinationFile.set(versionFile.map { it.file("version.properties") })
         property("version", appVersion)
     }
-sourceSets.main { resources.srcDir(files(versionFile).builtBy(writeVersion)) }
+sourceSets.main {
+    resources.srcDir(files(versionFile).builtBy(writeVersion))
+    resources.srcDir(rootProject.file("notices"))
+}
 
 tasks.test {
     useJUnitPlatform()
@@ -60,6 +65,32 @@ tasks.register<JavaExec>("screenshots") {
 compose.desktop {
     application {
         mainClass = "fi.jspit.mileagetracker.desktop.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Deb)
+            packageName = "JSP-MileageTracker"
+            packageVersion = appVersion
+            description = "Mileage log"
+            vendor = "JSP-IT Solutions"
+            copyright = "Copyright (c) 2026 JSP-IT Solutions. MIT License."
+            licenseFile.set(rootProject.file("LICENSE"))
+            // The second one is for screen readers on Windows.
+            modules("jdk.unsupported", "jdk.accessibility")
+
+            windows { iconFile.set(rootProject.file("packaging/icon.ico")) }
+            macOS {
+                bundleID = "fi.jspit.mileagetracker"
+                iconFile.set(rootProject.file("packaging/icon.icns"))
+                // A macOS bundle cannot have a version that begins with 0, so 0.1.0 is 1.1.0 there. The application shows the real one.
+                val (major, minor, patch) = appVersion.split(".").map(String::toInt)
+                packageVersion = "${major + 1}.$minor.$patch"
+            }
+            linux {
+                packageName = "mileage-tracker"
+                menuGroup = "Office"
+                iconFile.set(rootProject.file("packaging/icon.png"))
+            }
+        }
     }
 }
 

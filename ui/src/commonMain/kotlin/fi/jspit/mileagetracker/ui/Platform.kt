@@ -8,6 +8,9 @@ interface Platform {
 
     val systemLanguage: Language
 
+    /** The licences of the libraries, from the file notices/licences.txt. */
+    fun licences(): String
+
     /** Asks the person where to save. False when they cancel. */
     suspend fun saveFile(
         name: String,

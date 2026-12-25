@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
 ### Added
 
 - Android and desktop applications with the same interface and rules, in Finnish and English, light and dark.
@@ -13,4 +15,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the odometer.
 - Compensation rates per kilometre with the days they are in force, for all vehicles or for one.
 - Totals of a month or a year, and their export as CSV.
+- Packages for Windows, macOS and Linux, and an APK for Android.
 - Everything is kept on the device in SQLite. No network connections, no location and no Android permissions.

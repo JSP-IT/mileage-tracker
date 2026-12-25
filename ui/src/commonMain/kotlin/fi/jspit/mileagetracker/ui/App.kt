@@ -1,5 +1,6 @@
 package fi.jspit.mileagetracker.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -84,7 +87,11 @@ fun App(state: AppState) {
                 }
             }
         }
-        state.question?.let { QuestionDialog(state, it) }
+        when (val question = state.question) {
+            null -> Unit
+            is Question.Licences -> LicencesDialog(state, question.text)
+            else -> QuestionDialog(state, question)
+        }
     }
 }
 
@@ -197,6 +204,7 @@ private fun QuestionDialog(
             confirm = s.discard
             action = { state.answer(question.then) }
         }
+        is Question.Licences -> return
     }
     AlertDialog(
         onDismissRequest = state::dismiss,
@@ -204,6 +212,24 @@ private fun QuestionDialog(
         text = text?.let { { Text(it) } },
         confirmButton = { TextButton(onClick = action) { Text(confirm) } },
         dismissButton = { TextButton(onClick = state::dismiss) { Text(s.cancel) } },
+    )
+}
+
+@Composable
+private fun LicencesDialog(
+    state: AppState,
+    text: String,
+) {
+    val paragraphs = remember(text) { text.trim().split("\n\n") }
+    AlertDialog(
+        onDismissRequest = state::dismiss,
+        title = { Text(state.strings.licences) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(paragraphs) { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = { TextButton(onClick = state::dismiss) { Text(state.strings.close) } },
     )
 }
 
