@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Only checks. Nothing is published; the APK is kept as a workflow artifact for 14 days.
+jobs:
+  check:
+    name: Lint, test and licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: The changelog has the version
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          grep -q -e "## \[$version\]" -e "## \[Unreleased\]" CHANGELOG.md
+      - name: Code style
+        run: ./gradlew ktlintCheck --console=plain
+      - name: Tests
+        run: ./gradlew :shared:jvmTest :desktopApp:test --console=plain
+      - name: Licences of the libraries
+        run: ./gradlew checkLicences --console=plain
+      - name: Write the libraries of the applications to gradle.lockfile
+        run: ./gradlew --init-script .github/runtime-lockfile.init.gradle :desktopApp:resolveRuntimeClasspaths :androidApp:resolveRuntimeClasspaths --write-locks --no-configuration-cache --console=plain
+      - name: Known vulnerabilities in the libraries
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=desktopApp/gradle.lockfile
+            --lockfile=androidApp/gradle.lockfile
+      - name: Keep the reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: "*/build/reports"
+          retention-days: 7
+
+  android:
+    name: Android build and phone tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Lint and build
+        run: ./gradlew :androidApp:lintDebug :androidApp:assembleDebug :androidApp:assembleRelease --console=plain
+      - name: The APK asks for no permissions
+        run: |
+          permissions=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk)
+          echo "$permissions"
+          if echo "$permissions" | grep "^uses-permission" | grep -v DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION; then exit 1; fi
+      - name: Let the emulator use the processor's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tests on an emulated phone
+        run: ./gradlew :androidApp:phoneDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect --console=plain
+      - name: Keep the reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: androidApp/build/reports
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          retention-days: 14
+          if-no-files-found: error
