@@ -25,6 +25,9 @@ A tag `vX.Y.Z` of the version in `gradle.properties` publishes a release. `CHANG
 
 ## Guidelines
 
+The lasting rules of the app, for people and for AI agents, are in
+[.github/copilot-instructions.md](.github/copilot-instructions.md); [AGENTS.md](AGENTS.md) points to the same file.
+
 - Small pull requests with tests and a line in the changelog.
 - Rules belong to `shared`, without interface code. Distances are whole metres and money whole cents: never floating
   point.
