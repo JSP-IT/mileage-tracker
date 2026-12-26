@@ -72,6 +72,73 @@ Windows may ask you to choose *More info → Run anyway*, and macOS to allow the
 & Security*. The application is not in Google Play. The release notes tell which key the APK is signed with, and what that
 means for updates.
 
+## Operating Modes and Deployment Options
+
+JSP-MileageTracker works on its own on one device, without JSP-IT Business Suite, a server or an account. That is the
+default and the only way to use it now.
+
+| Mode | Support | In this app |
+| --- | --- | --- |
+| Standalone | Supported | The default. Install the application on a phone or a computer. |
+| Server | Not supported | There is no server, and none has been decided. See [several devices](#several-devices). |
+| Local | Not applicable | Meant for applications that run in a browser. This one is installed; see Offline. |
+| Offline | Supported | Always offline. The Android application asks for no permissions, so Android gives it no network access. |
+| Isolated | Not applicable | A setting for servers. This application never opens a network connection, so there is nothing to turn off. |
+| Headless | Not supported | Journeys are written on the screen, and there is no command-line tool. |
+| Suite-integrated | Partially supported | Installed from the download page of the suite's dashboard. There is no shared sign-in and no data connection. |
+
+| | |
+| --- | --- |
+| Needs a server | No |
+| Internet and local network | Not needed |
+| Sign-in | None |
+| Where the data is | In one file on the device; see [Your data](#your-data) |
+| Data this app owns | Vehicles, journeys with their odometer readings, and the rates per kilometre |
+| Synchronization | None |
+| Backup and restore | On a computer, copy the file. **On a phone there is no backup that can be restored.** See [Backup and recovery](#backup-and-recovery). |
+
+### Several devices
+
+Each device has a log of its own. Journeys that you write on a phone do not appear on a computer, and two logs cannot be
+combined. The CSV file cannot be imported.
+
+- Choose **one device for one vehicle**. The warnings about the odometer and about writing a journey twice only know the
+  journeys of the same device.
+- To move the log from one computer to another, copy the file `mileage.db`. Do not use the same file from two
+  computers at once, for example in a synchronized folder.
+- A server of your own for several devices is a possible later project, separate from this application, which would stay
+  fully usable without it. It has not been decided or started.
+
+### When something is not available
+
+- **No network**: no effect.
+- **The suite's dashboard is away**: no effect; only the download page is there.
+- **The phone is lost or broken, or the application is removed**: the journeys on it are lost. Only the CSV files that
+  you have saved elsewhere are left.
+- **An older version opens a newer log**: it refuses and changes nothing. Install the newer version.
+
+### Examples
+
+- **A driver with a phone**: install the APK, add the vehicle and the rate, and write each journey after driving. At the
+  end of the month, export the CSV and send it to the bookkeeper.
+- **On a computer, with the log on an encrypted drive**: `MILEAGE_TRACKER_DATA=/media/secure/mileage` before starting the
+  application.
+
+How the modes work in the whole suite:
+[operating modes](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/operating-modes.md).
+
+## Integrations with other JSP-IT applications
+
+There are none now. The application does not connect to any other application, and has no sign-in, roles or settings for
+it. JSP-IT Business Suite offers it only for download.
+
+The [CSV file](#csv) goes out only, for a spreadsheet or a bookkeeper. For example, CSV and Excel Toolbox opens it like
+any CSV file, but neither application has a special format for the other. The journeys belong to this application, and
+a CSV file is a copy: changes in it do not come back.
+
+How the applications of the suite work together:
+[app connections](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/app-connections.md).
+
 ## How the compensation is calculated
 
 - Distance × the rate of the day, rounded to a cent for each journey, half a cent upwards. The total is the sum of the
@@ -102,16 +169,30 @@ Date,Vehicle,Plate,From,To,Purpose,Type,Distance km,Odometer start,Odometer end,
 | macOS | `~/Library/Application Support/JSP-MileageTracker` |
 | Windows | `%LOCALAPPDATA%\JSP-MileageTracker` |
 
-On a computer, the environment variable `MILEAGE_TRACKER_DATA` chooses another folder. For a backup, close the
-application and copy the file `mileage.db`. On Android the CSV files are the only copy that you can take for now, and
-removing the application deletes the journeys. See [SECURITY.md](SECURITY.md) for how the data is protected.
+On a computer, the environment variable `MILEAGE_TRACKER_DATA` chooses another folder. See [SECURITY.md](SECURITY.md) for
+how the data is protected.
+
+### Backup and recovery
+
+| | Computer | Android phone |
+| --- | --- | --- |
+| **Backup** | Close the application and copy `mileage.db` | None that can be restored. Export the CSV of each month and keep it elsewhere. |
+| **Restore** | Close the application and put the file back | Not possible: the CSV cannot be imported |
+| **Cloud backup** | Only if you back up the folder yourself | Turned off, so that journeys do not go to a cloud |
+| **New device** | Copy the file | Android can copy the data straight from the old phone when you set up the new one. This has not been tested, so export the CSV first, and check the journeys before you empty the old phone. |
+| **Lost or broken device** | Restore your copy | The journeys are lost; the CSV files that you saved are left |
+
+**On a phone, export the CSV at least once a month** and save it somewhere else than on the phone. It has every journey
+with its rate and compensation, which is what a bookkeeper needs, but it is not a backup of the application.
 
 ## Not yet
 
 - PDF reports.
-- An optional server of your own, for using the same log on several devices, and the connection to
-  [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). The records already have permanent identifiers
-  and versions for this.
+- A backup file that can be restored on a phone.
+- Using the same log on several devices, and a data connection to
+  [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). Both would need a server, which would be a
+  project of its own and has not been decided. The records have permanent identifiers and versions, so that it is
+  possible, but nothing uses them for this now.
 - Measuring a distance by location: only when you start it, with your consent, and without storing the route.
 - iOS: see [what it would take](docs/ios.md).
 
