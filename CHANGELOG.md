@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The README tells which operating modes there are, what using several devices means today, and how to take a backup and
+  what happens if a phone is lost.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

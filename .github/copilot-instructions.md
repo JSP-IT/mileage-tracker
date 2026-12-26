@@ -1,0 +1,53 @@
+# Instructions for developers and AI agents
+
+JSP-MileageTracker is a mileage log for Android, Windows, macOS and Linux (Kotlin Multiplatform, Compose Multiplatform,
+SQLite). It is one of the JSP-IT Business Suite apps.
+
+## Build and test
+
+```bash
+MILEAGE_TRACKER_DATA=/tmp/mt ./gradlew -PdesktopOnly :desktopApp:run   # with a separate database
+./gradlew -PdesktopOnly ktlintCheck :shared:jvmTest :desktopApp:test checkLicences
+./gradlew :androidApp:phoneDebugAndroidTest                            # on an emulated phone
+./gradlew -PdesktopOnly screenshots                                    # after a change to the interface
+```
+
+JDK 21 is needed, and the Android SDK for the Android application. Details: [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Lasting rules
+
+- **Works alone**, without the suite, a server or an account.
+- **Operating modes**: standalone and offline. **There is no server.** Do not add one, or a sign-in, synchronization or a
+  command-line tool, without a decision by the maintainers. A server would be a separate, optional project, and the
+  application must stay fully usable without it.
+- **No network at all, and no Android permissions**: CI checks the APK. There is no gate for outbound connections and no
+  `ISOLATED_MODE`, because nothing connects anywhere. Do not add HTTP code, telemetry, update checks, or content from
+  the web.
+- **Never send journeys or locations** to third parties, and never record a location without the person starting it.
+- **Data**: the app owns vehicles, journeys and rates in its own SQLite file. No shared database and no two-way
+  synchronization. The permanent ids and versions of the records are for a possible later use; keep them.
+- **Integrations are optional** and never advertised before they exist. There are none now. If the app ever sends
+  records, it must go one way, with the stable ids and an idempotency key.
+- **Be honest about backups**: the CSV is not a backup, and an Android phone has none. Keep the README true when this
+  changes. Android's cloud backup stays off.
+- **Rules** belong to `shared`, without interface code. Distances are whole metres and money whole cents, never floating
+  point. A new rate never changes old journeys without telling.
+- **Released versions of the database** in `Schema.kt` are never changed: add the next one.
+- **Texts** in Finnish and English, always both, in `Strings.kt`: a missing one does not compile.
+- **Accessibility**: large touch targets, descriptions for icons, and never colour alone. Check the light and dark themes,
+  and both a phone and a computer.
+
+## In the same change
+
+- Tests for the changed behaviour, and a line under *Unreleased* in [CHANGELOG.md](../CHANGELOG.md).
+- When a mode or an integration changes: the README sections *Operating Modes and Deployment Options* and
+  *Integrations with other JSP-IT applications* with their tables, and the suite's registry (`internal/modules` in
+  [jsp-business-suite](https://github.com/JSP-IT/jsp-business-suite)).
+- Commit messages are plain English sentences, with no `Co-authored-by` or AI attribution lines.
+
+## Rules of the whole suite
+
+- [New app checklist](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/new-app-checklist.md)
+- [Operating modes](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/operating-modes.md)
+- [Data ownership](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/data-ownership.md)
+- [Integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md)
