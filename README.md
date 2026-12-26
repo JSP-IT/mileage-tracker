@@ -1,4 +1,4 @@
-# JSP-MileageTracker
+# Mileage Tracker
 
 [![CI](https://github.com/JSP-IT/mileage-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JSP-IT/mileage-tracker/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/JSP-IT/mileage-tracker)](https://github.com/JSP-IT/mileage-tracker/releases)
@@ -8,7 +8,8 @@
 ![Windows, macOS and Linux](https://img.shields.io/badge/desktop-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 A mileage log for Android, Windows, macOS and Linux: vehicles, journeys, odometer
-readings and compensation per kilometre. In Finnish and English. Everything stays on the device: no account, no network
+readings and compensation per kilometre. In Finnish, where the app is called *Ajopäiväkirja*, and in
+English. Everything stays on the device: no account, no network
 connections and no location tracking.
 
 By JSP-IT Solutions.
@@ -61,10 +62,10 @@ Download the file for your device from the [latest release](https://github.com/J
 
 | Device | File | How |
 | --- | --- | --- |
-| Windows 10 or 11 | `…-windows-x64.zip` | Extract it and start `JSP-MileageTracker.exe` |
+| Windows 10 or 11 | `…-windows-x64.zip` | Extract it and start `MileageTracker.exe` |
 | macOS, Apple Silicon | `…-macos-arm64.dmg` | Drag the application to Applications |
-| Debian, Ubuntu | `…_linux-x64.deb` | `sudo apt install ./mileage-tracker_0.1.0_linux-x64.deb` |
-| Other Linux | `…-linux-x64.tar.gz` | Extract it and start `JSP-MileageTracker/bin/JSP-MileageTracker` |
+| Debian, Ubuntu | `…_linux-x64.deb` | `sudo apt install ./mileage-tracker_0.1.1_linux-x64.deb` |
+| Other Linux | `…-linux-x64.tar.gz` | Extract it and start `MileageTracker/bin/MileageTracker` |
 | Android 8.0 or later | `….apk` | Open it on the phone and allow the installation |
 
 The desktop packages have the Java runtime they need. They are not signed with a certificate that Windows or Apple knows:
@@ -74,7 +75,7 @@ means for updates.
 
 ## Operating Modes and Deployment Options
 
-JSP-MileageTracker works on its own on one device, without JSP-IT Business Suite, a server or an account. That is the
+Mileage Tracker works on its own on one device, without Business Suite, a server or an account. That is the
 default and the only way to use it now.
 
 | Mode | Support | In this app |
@@ -130,7 +131,7 @@ How the modes work in the whole suite:
 ## Integrations with other JSP-IT applications
 
 There are none now. The application does not connect to any other application, and has no sign-in, roles or settings for
-it. JSP-IT Business Suite offers it only for download.
+it. Business Suite offers it only for download.
 
 The [CSV file](#csv) goes out only, for a spreadsheet or a bookkeeper. For example, CSV and Excel Toolbox opens it like
 any CSV file, but neither application has a special format for the other. The journeys belong to this application, and
@@ -190,7 +191,7 @@ with its rate and compensation, which is what a bookkeeper needs, but it is not 
 - PDF reports.
 - A backup file that can be restored on a phone.
 - Using the same log on several devices, and a data connection to
-  [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). Both would need a server, which would be a
+  [Business Suite](https://github.com/JSP-IT/jsp-business-suite). Both would need a server, which would be a
   project of its own and has not been decided. The records have permanent identifiers and versions, so that it is
   possible, but nothing uses them for this now.
 - Measuring a distance by location: only when you start it, with your consent, and without storing the route.

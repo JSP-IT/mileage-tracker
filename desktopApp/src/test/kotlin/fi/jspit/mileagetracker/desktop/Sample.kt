@@ -21,7 +21,7 @@ val today = LocalDate(2027, 2, 19)
 class TestPlatform(
     override val systemLanguage: Language = Language.EN,
 ) : Platform {
-    override val version = "0.1.0"
+    override val version = "0.1.1"
 
     override fun licences() = DesktopPlatform().licences()
 

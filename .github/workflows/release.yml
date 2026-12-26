@@ -80,7 +80,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.MILEAGE_TRACKER_KEY_PASSWORD }}
         run: |
           keystore="$RUNNER_TEMP/release.jks"
-          name="JSP-MileageTracker-${GITHUB_REF_NAME#v}-android"
+          name="MileageTracker-${GITHUB_REF_NAME#v}-android"
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           else
@@ -90,7 +90,7 @@ jobs:
             KEY_ALIAS=test
             name="$name-test-signed"
             keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" -alias test \
-              -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=JSP-MileageTracker test build" > /dev/null
+              -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=MileageTracker test build" > /dev/null
           fi
           {
             echo "MILEAGE_TRACKER_KEYSTORE=$keystore"

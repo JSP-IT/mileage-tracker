@@ -1,7 +1,7 @@
 # Instructions for developers and AI agents
 
-JSP-MileageTracker is a mileage log for Android, Windows, macOS and Linux (Kotlin Multiplatform, Compose Multiplatform,
-SQLite). It is one of the JSP-IT Business Suite apps.
+Mileage Tracker is a mileage log for Android, Windows, macOS and Linux (Kotlin Multiplatform, Compose Multiplatform,
+SQLite). It is one of the Business Suite apps.
 
 ## Build and test
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Every other text is in Strings.kt, the same for Android and the desktop. -->
+<!-- Every other text is in Strings.kt, the same for Android and the desktop. The name is there too, as appName. -->
 <resources>
-    <string name="app_name" translatable="false">JSP-MileageTracker</string>
+    <string name="app_name">Mileage Tracker</string>
 </resources>

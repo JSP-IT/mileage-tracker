@@ -9,7 +9,7 @@ arch=$(uname -m)
 case "$arch" in x86_64 | amd64) arch=x64 ;; arm64 | aarch64) arch=arm64 ;; esac
 binaries=desktopApp/build/compose/binaries/main
 app=$binaries/app
-name=JSP-MileageTracker
+name=MileageTracker
 gradle() { ./gradlew -PdesktopOnly --console=plain "$@"; }
 
 try() {
