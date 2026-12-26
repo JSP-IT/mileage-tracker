@@ -5,7 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-26
+
 ### Changed
+
+- The app is called **Mileage Tracker**, and **Ajopäiväkirja** when its language is Finnish. Before it was JSP-MileageTracker. The journeys and
+  settings stay where they are, and the update installs over the earlier one on Android and with the DEB package. On Windows and macOS the
+  program has a new file name: delete the old one after installing.
 
 - The README tells which operating modes there are, what using several devices means today, and how to take a backup and
   what happens if a phone is lost.

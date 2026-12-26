@@ -1,4 +1,4 @@
-JSP-MileageTracker is open source under the MIT License.
+Mileage Tracker is open source under the MIT License.
 Copyright (c) 2026 JSP-IT
 
 It is built with these open-source libraries:

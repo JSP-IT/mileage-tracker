@@ -68,7 +68,7 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Deb)
-            packageName = "JSP-MileageTracker"
+            packageName = "MileageTracker"
             packageVersion = appVersion
             description = "Mileage log"
             vendor = "JSP-IT Solutions"

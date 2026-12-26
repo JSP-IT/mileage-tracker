@@ -5,6 +5,9 @@ import fi.jspit.mileagetracker.domain.Problem
 
 /** Every text of the interface. A text that lacks a language does not compile. */
 interface Strings {
+    /** The name of the application. Android shows its own from androidApp's resources: keep them the same. */
+    val appName: String
+
     val journeys: String
     val vehicles: String
     val rates: String
@@ -128,6 +131,7 @@ interface Strings {
 }
 
 object En : Strings {
+    override val appName = "Mileage Tracker"
     override val journeys = "Journeys"
     override val vehicles = "Vehicles"
     override val rates = "Rates"
@@ -258,6 +262,7 @@ object En : Strings {
 }
 
 object Fi : Strings {
+    override val appName = "Ajopäiväkirja"
     override val journeys = "Matkat"
     override val vehicles = "Ajoneuvot"
     override val rates = "Korvaukset"

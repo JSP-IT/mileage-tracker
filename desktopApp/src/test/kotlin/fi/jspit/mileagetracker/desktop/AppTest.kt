@@ -223,7 +223,7 @@ class AppTest {
             show()
             press("Settings")
             onNodeWithText("Open-source licences").performScrollTo().performClick()
-            see("JSP-MileageTracker is open source under the MIT License.")
+            see("Mileage Tracker is open source under the MIT License.")
             press("Close")
             doNotSee("MIT License.")
         }

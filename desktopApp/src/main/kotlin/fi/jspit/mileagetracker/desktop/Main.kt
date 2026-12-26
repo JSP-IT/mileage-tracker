@@ -14,6 +14,7 @@ import fi.jspit.mileagetracker.ui.App
 import fi.jspit.mileagetracker.ui.AppIcon
 import fi.jspit.mileagetracker.ui.AppState
 import fi.jspit.mileagetracker.ui.Platform
+import fi.jspit.mileagetracker.ui.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,7 +63,7 @@ fun main() {
     val finnish = platform.systemLanguage == Language.FI
 
     fun stop(text: String): Nothing {
-        JOptionPane.showMessageDialog(null, text, "JSP-MileageTracker", JOptionPane.ERROR_MESSAGE)
+        JOptionPane.showMessageDialog(null, text, Strings.of(platform.systemLanguage).appName, JOptionPane.ERROR_MESSAGE)
         exitProcess(1)
     }
     val store =
@@ -83,7 +84,7 @@ fun main() {
     application {
         Window(
             onCloseRequest = ::exitApplication,
-            title = "JSP-MileageTracker",
+            title = state.strings.appName,
             icon = rememberVectorPainter(AppIcon),
             state = rememberWindowState(size = DpSize(1100.dp, 800.dp)),
         ) {

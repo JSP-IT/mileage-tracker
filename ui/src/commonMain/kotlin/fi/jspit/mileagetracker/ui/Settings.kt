@@ -33,7 +33,7 @@ fun SettingsScreen(state: AppState) {
         }
         item {
             Section(s.about) {
-                Text("JSP-MileageTracker ${state.platform.version}")
+                Text("${s.appName} ${state.platform.version}")
                 Text(s.aboutText)
                 Quiet("© JSP-IT Solutions · MIT")
                 TextButton(onClick = state::showLicences) { Text(s.licences) }
