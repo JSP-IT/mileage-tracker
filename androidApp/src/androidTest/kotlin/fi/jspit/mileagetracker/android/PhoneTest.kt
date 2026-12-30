@@ -94,6 +94,8 @@ class PhoneTest {
         see("The backup was restored")
         press("Vehicles")
         see("Truck")
+        // The application keeps its screen for the next test.
+        press("Journeys")
         file.delete()
     }
 
