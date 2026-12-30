@@ -31,6 +31,7 @@ fun SettingsScreen(state: AppState) {
             Text(s.importHint)
             OutlinedButton(onClick = state::openCsv) { Text(s.chooseFile) }
         }
+        ReferencesSection(state)
         Section(s.data) {
             Text(s.dataHint)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

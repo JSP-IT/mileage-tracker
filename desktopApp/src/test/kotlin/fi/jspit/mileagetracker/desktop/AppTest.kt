@@ -199,7 +199,7 @@ class AppTest {
 
             press("Settings")
             onNodeWithText("Delete everything").performScrollTo().performClick()
-            see("All vehicles, journeys and rates are deleted for good.")
+            see("All vehicles, journeys and rates, and the list of customers and projects, are deleted for good.")
             assertEquals(6, all().size)
             press("Delete")
             assertEquals(0, all().size + store.vehicles().size + store.rates().size)
@@ -322,7 +322,7 @@ class AppTest {
                 mapOf(
                     "It is not a backup of this application." to "Date,Vehicle",
                     "The file is damaged or only a part of it is left." to good.dropLast(10),
-                    "It was made with a later version of the application." to good.replaceFirst("\"version\":2", "\"version\":99"),
+                    "It was made with a later version of the application." to good.replaceFirst("\"version\":3", "\"version\":99"),
                     "journeys 1: meters: not allowed" to good.replaceFirst("\"meters\":34000", "\"meters\":-5"),
                     "The file is too large" to "x".repeat(20_000_001),
                 )
@@ -415,6 +415,68 @@ class AppTest {
             clean.openCsv()
             assertNotNull(clean.question)
             other.close()
+        }
+
+    @Test
+    fun aCustomerAndAProjectAreChosenFromAnImportedList() =
+        runComposeUiTest {
+            store.fillWithExamples(Language.EN)
+            show()
+            press("Office – Site, Cardiff")
+            doNotSee("Project")
+            onNodeWithText("Cancel").performScrollTo().performClick()
+
+            press("Settings")
+            platform.toOpen = "Date,Vehicle".encodeToByteArray()
+            pressBelow("Import a list")
+            see("It is not a list of customers and projects from Business Suite.")
+            press("Close")
+            platform.toOpen = projectList(Language.EN).encodeToByteArray()
+            pressBelow("Import a list")
+            see("Made on 18/02/2027 in Project Management")
+            see("New: 5")
+            assertTrue(store.references().isEmpty, "the preview writes nothing")
+            press("Add to the list")
+            gone("The list was updated")
+            onNodeWithText("Customers: 2 · Projects: 3").performScrollTo().assertIsDisplayed()
+
+            press("Journeys")
+            press("Office – Site, Cardiff")
+            pressBelow("Project")
+            val search = onNode(hasSetTextAction() and hasText("Search"))
+            search.performTextReplacement("nothing like this")
+            see("Nothing was found.")
+            search.performTextReplacement("warehouse")
+            press("P-2027-011 Warehouse shelves")
+            onNodeWithText("Northwind Facilities").performScrollTo().assertIsDisplayed()
+            saveForm()
+            see("Northwind Facilities · P-2027-011 Warehouse shelves")
+            assertEquals(
+                "project:11",
+                all()
+                    .single { it.project != null }
+                    .project
+                    ?.source
+                    ?.id,
+            )
+
+            // The message would be over the button.
+            gone("Saved")
+            press("Settings")
+            pressBelow("Remove the list")
+            see("The journeys keep the customers and projects that they have.")
+            press("Delete")
+            gone("Deleted")
+            assertTrue(store.references().isEmpty)
+            press("Journeys")
+            press("Export CSV")
+            assertContains(platform.files.getValue("journeys-2027-02.csv"), ",P-2027-011,Warehouse shelves,project-management/project:11\r\n")
+            // The journey can still lose the project, but there is nothing else to choose.
+            press("Office – Site, Cardiff")
+            pressBelow("Project")
+            press("Not chosen")
+            saveForm()
+            assertTrue(all().none { it.project != null })
         }
 
     @Test

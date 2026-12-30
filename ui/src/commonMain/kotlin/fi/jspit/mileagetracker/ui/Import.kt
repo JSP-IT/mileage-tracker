@@ -134,6 +134,7 @@ private fun SummaryOf(
     }
     val without = plan.journeys.count { it.kind == Kind.BUSINESS && it.recorded == null }
     if (without > 0) Amount(s.withoutRecorded, without)
+    if (plan.withoutId > 0) Caution("${s.withoutId}: ${plan.withoutId}")
     if (plan.differFromOdometer > 0) Caution("${s.differFromOdometer}: ${plan.differFromOdometer}")
     if (plan.faultyRows > 0) Caution("${s.withMistakes}: ${plan.faultyRows}")
 }
@@ -151,6 +152,7 @@ private fun JourneyText(
     Column {
         Text("${journey.origin} – ${journey.destination}, ${n.km(journey.meters)}")
         Quiet(listOfNotNull(n.date(journey.date), kind, vehicle?.name, money).joinToString(" · "))
+        ReferencesOf(journey)
     }
 }
 

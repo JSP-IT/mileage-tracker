@@ -27,6 +27,8 @@ By JSP-IT Solutions.
 - **Totals** of a month or a year, business and private apart, and their **export as CSV** for a spreadsheet.
 - **Importing journeys from CSV**, with a look at the result first. Mistakes and journeys that are in the log already are
   told, and what was paid before stays as it was.
+- **A customer and a project** for a business journey, if you want: chosen from a list that you import from a file made
+  by another Business Suite application.
 - **A backup file** that can be restored on a phone or a computer, after a look at what it has and a choice between
   replacing the log and adding what is missing.
 - **Deleting** a journey, or everything at once.
@@ -62,6 +64,10 @@ By JSP-IT Solutions.
 | <img src="docs/screenshots/fi/restore-phone.png" alt="Varmuuskopion ja puhelimen tiedot sekä valinta, säilytetäänkö vai korvataanko päiväkirja" width="260"> | <img src="docs/screenshots/fi/import-phone.png" alt="Mitä tiedostosta tuotaisiin, ja rivi, joka jää pois, koska päivää ei ole" width="260"> |
 | **Varmuuskopion palauttaminen** | **Matkojen tuonti** |
 
+<img src="docs/screenshots/fi/project-phone.png" alt="Matkan projektin valinta tuodusta luettelosta" width="260">
+
+**Projektin valinta**
+
 </details>
 
 ## Installation
@@ -95,7 +101,7 @@ default and the only way to use it now.
 | Offline | Supported | Always offline. The Android application asks for no permissions, so Android gives it no network access. |
 | Isolated | Not applicable | A setting for servers. This application never opens a network connection, so there is nothing to turn off. |
 | Headless | Not supported | Journeys are written on the screen, and there is no command-line tool. |
-| Suite-integrated | Partially supported | Installed from the download page of the suite's dashboard. There is no shared sign-in and no data connection. |
+| Suite-integrated | Partially supported | Installed from the download page of the suite's dashboard. There is no shared sign-in and no data connection. A list of customers and projects can be brought in as a file. |
 
 | | |
 | --- | --- |
@@ -104,6 +110,7 @@ default and the only way to use it now.
 | Sign-in | None |
 | Where the data is | In one file on the device; see [Your data](#your-data) |
 | Data this app owns | Vehicles, journeys with their odometer readings, and the rates per kilometre |
+| Data owned by others | Customers and projects. This app has a copy of their names, codes and identifiers, and does not change them. |
 | Synchronization | None |
 | Backup and restore | A file that you save and restore yourself, on a phone and on a computer. Nothing is backed up by itself. See [Backup and recovery](#backup-and-recovery). |
 
@@ -140,8 +147,31 @@ How the modes work in the whole suite:
 
 ## Integrations with other JSP-IT applications
 
-There are none now. The application does not connect to any other application, and has no sign-in, roles or settings for
-it. Business Suite offers it only for download.
+All of them are optional files that you move yourself. The application does not connect to any other application, and has no
+sign-in, roles or addresses for it. Business Suite offers it only for download.
+
+| From | What | How |
+| --- | --- | --- |
+| A Business Suite application that exports `business-suite/project-references`, version 1 | [Customers and projects](#customers-and-projects) to choose from | A JSON file, imported in the settings |
+| Any program | [Journeys](#importing-journeys) | A CSV file, imported in the settings |
+
+### Customers and projects
+
+*Settings → Customers and projects → Import a list* reads the file and shows how many customers and projects are new, how many
+have changed and how many are in the list already. After that, a business journey has the fields *Customer* and *Project*.
+Choosing a project also chooses its customer, if the list tells it.
+
+<img src="docs/screenshots/project-phone.png" alt="Choosing the project of a journey from the imported list" width="260">
+
+- **Who owns them**: the application that made the file. Here they cannot be edited. Correct a name there, and import a new
+  list.
+- **Importing again** updates names and adds new ones. It removes nothing. *Remove the list* does.
+- **A journey keeps the names it was recorded with**, whatever happens to the list or to the other application.
+- **Without a list** everything else works as before, and the fields are not shown.
+- **Which applications**: the format is meant for Project Management, Customer Management and Timesheet, whose exports are not in a
+  published version yet. The tests here read files in the format of the last two.
+- Journeys go nowhere from here by themselves. The customer and the project are in the exported [CSV](#csv), with their
+  identifiers. There is no list or total by project in the application.
 
 The [CSV file](#csv) goes to a spreadsheet or a bookkeeper, and journeys can be [imported](#importing-journeys) from one,
 whichever program made it. The person moves the file; no application sends it to another. The journeys belong to this
@@ -176,6 +206,9 @@ Date,Vehicle,Plate,From,To,Purpose,Type,Distance km,Odometer start,Odometer end,
 2027-02-17,Van,ABC-123,Office,"Customer, Newport",Visit for a quote,business,41,48372,48413,0.61,25.01,
 ```
 
+If some journey has a customer or a project, there are five more columns at the end: `Customer`, `Customer ID`, `Project code`,
+`Project` and `Project ID`.
+
 ### Importing journeys
 
 *Settings → Import journeys from CSV → Choose a file* reads such a file, and also ones from elsewhere. Before anything is added, you see
@@ -208,14 +241,15 @@ how the data is protected.
 
 ### Backup and recovery
 
-*Settings → Make a backup* saves one file with all vehicles, journeys and rates, and the language and the theme. The same
+*Settings → Make a backup* saves one file with all vehicles, journeys and rates, the list of customers and projects, and the
+language and the theme. The same
 file works on Android, Windows, macOS and Linux.
 
 *Settings → Restore a backup* first checks the whole file and shows what is in it. Nothing changes before you choose:
 
 | | |
 | --- | --- |
-| **Keep the log and add what is missing** | Nothing on the device is changed or deleted. Left out, with their numbers shown first: records that are there already, journeys that seem to be the same drive, and rates that overlap with one on the device. A vehicle with the same registration number is taken as the same. You are told if the compensation of a journey would change. |
+| **Keep the log and add what is missing** | Nothing on the device is changed or deleted. Left out, with their numbers shown first: records that are there already, journeys that seem to be the same drive, and rates that overlap with one on the device. A vehicle with the same registration number is taken as the same. The list of customers and projects gets the ones that are missing. You are told if the compensation of a journey would change. |
 | **Replace the log with the backup** | Everything on the device is deleted, and the records, the language and the theme of the backup take its place. You are asked once more, and can back up the present log first. |
 
 <img src="docs/screenshots/restore-phone.png" alt="What is in a backup and on the phone, and the choice between keeping the log and replacing it" width="260">
@@ -238,7 +272,7 @@ in [docs/data-formats.md](docs/data-formats.md).
 
 ## Not yet
 
-- PDF reports.
+- PDF reports, and totals by customer or project.
 - Using the same log on several devices, and a data connection to
   [Business Suite](https://github.com/JSP-IT/jsp-business-suite). Both would need a server, which would be a
   project of its own and has not been decided. The records have permanent identifiers and versions, so that it is

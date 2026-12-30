@@ -53,6 +53,30 @@ fun state(
     platform: TestPlatform = TestPlatform(),
 ) = AppState(store, platform, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined) { today }
 
+/** What Project Management would export: two customers and three projects, one of them without a customer. */
+fun projectList(language: Language): String {
+    val names =
+        if (language == Language.FI) {
+            listOf("Asunto Oy Koivurinne", "Pohjantuuli Oy", "Kerhohuoneen remontti", "Varastohyllyt", "Oma työmaakoulutus")
+        } else {
+            listOf("Birch Hill Housing", "Northwind Facilities", "Club room renovation", "Warehouse shelves", "Internal site training")
+        }
+    val customer = """{"app": "customer-management", "id": "customer:%d", "name": "%s"}"""
+    val project = """{"app": "project-management", "id": "project:%d", "code": "P-2027-%03d", "name": "%s", "customer": %s}"""
+
+    fun owner(id: Int) = """{"app": "customer-management", "id": "customer:$id"}"""
+    return """
+        {
+        "format": "business-suite/project-references", "version": 1, "app": "project-management", "exportedAt": "2027-02-18T12:00:00Z",
+        "customers": [${customer.format(12, names[0])}, ${customer.format(14, names[1])}],
+        "projects": [
+        ${project.format(5, 5, names[2], owner(12))},
+        ${project.format(11, 11, names[3], owner(14))},
+        ${project.format(12, 12, names[4], "null")}
+        ]}
+        """.trimIndent()
+}
+
 /** Invented journeys of a small company. */
 fun Store.fillWithExamples(language: Language) {
     fun pick(

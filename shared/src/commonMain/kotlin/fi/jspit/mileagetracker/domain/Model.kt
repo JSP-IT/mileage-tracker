@@ -37,6 +37,9 @@ data class Journey(
     val notes: String = "",
     val version: Long = UNSAVED,
     val recorded: Recorded? = null,
+    /** Only business journeys have these, as they were called when the journey was recorded. */
+    val customer: Reference? = null,
+    val project: Reference? = null,
 )
 
 /** The compensation that a business journey had where it was imported from. The rates of the log do not change it. */
@@ -83,4 +86,11 @@ object Limits {
     const val ODOMETER = 9_999_999L
     const val PER_KM = 1_000_000L
     const val CENTS = 100_000_000L
+
+    /** The name and the code of a customer or a project. */
+    const val REFERENCE = 200
+    const val CODE = 30
+
+    /** How many customers the list can have, and how many projects. */
+    const val REFERENCES = 10_000
 }

@@ -61,6 +61,15 @@ private fun pictures(
     picture("rates", window) { _, _ -> open(Screen.RATES) }
     picture("journey-phone", phone) { _, _ -> newVisit(language) }
     picture("journeys-phone", phone) { _, _ -> }
+    picture("project-phone", phone) { store, platform ->
+        platform.toOpen = projectList(language).encodeToByteArray()
+        openReferences()
+        save()
+        newVisit(language)
+        val form = (editor as Editor.OfJourney).form
+        change(Editor.OfJourney(form.withProject(store.references().projects.first(), references)))
+        message = null
+    }
     picture("check-phone", phone) { _, _ ->
         newVisit(language)
         save()

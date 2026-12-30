@@ -72,6 +72,7 @@ private fun Amounts(
     if (summary.first != null && summary.last != null) Quiet("${n.date(summary.first)} – ${n.date(summary.last)}")
     Amount(s.vehicles, summary.vehicles)
     Amount(s.rateCount, summary.rates)
+    if (summary.references > 0) Amount(s.references, summary.references)
     Text("${s.compensation}: ${n.euros(summary.cents)}")
 }
 
@@ -95,6 +96,7 @@ private fun MergeText(
     Amount(s.journeysToAdd, plan.add.journeys.size)
     Amount(s.vehiclesToAdd, plan.add.vehicles.size)
     Amount(s.ratesToAdd, plan.add.rates.size)
+    if (!plan.add.references.isEmpty) Amount(s.referencesToAdd, plan.add.references.size)
     for ((label, count) in listOf(
         s.alreadySame to plan.same,
         s.keptOwn to plan.keptOwn,
@@ -116,6 +118,7 @@ data class Summary(
     val first: LocalDate?,
     val last: LocalDate?,
     val cents: Long,
+    val references: Int,
 ) {
     constructor(log: Log) : this(
         journeys = log.journeys.size,
@@ -124,7 +127,8 @@ data class Summary(
         first = log.journeys.minOfOrNull { it.date },
         last = log.journeys.maxOfOrNull { it.date },
         cents = log.compensations().values.sumOf { it ?: 0 },
+        references = log.references.size,
     )
 
-    val isEmpty: Boolean get() = journeys + vehicles + rates == 0
+    val isEmpty: Boolean get() = journeys + vehicles + rates + references == 0
 }

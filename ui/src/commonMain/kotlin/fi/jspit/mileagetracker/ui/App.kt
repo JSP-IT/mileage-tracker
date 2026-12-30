@@ -103,6 +103,7 @@ private fun Content(state: AppState) {
         is Editor.OfRate -> RateEditor(state, editor.form)
         is Editor.OfRestore -> RestoreScreen(state, editor)
         is Editor.OfImport -> ImportScreen(state, editor)
+        is Editor.OfReferences -> ReferencesScreen(state, editor)
         null ->
             when (state.screen) {
                 Screen.JOURNEYS -> JourneysScreen(state)

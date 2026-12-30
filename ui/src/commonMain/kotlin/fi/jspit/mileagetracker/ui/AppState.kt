@@ -15,6 +15,8 @@ import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Problem
 import fi.jspit.mileagetracker.domain.Rate
 import fi.jspit.mileagetracker.domain.RateForm
+import fi.jspit.mileagetracker.domain.ReferencePlan
+import fi.jspit.mileagetracker.domain.References
 import fi.jspit.mileagetracker.domain.Report
 import fi.jspit.mileagetracker.domain.RestoreMode
 import fi.jspit.mileagetracker.domain.RestorePlan
@@ -22,6 +24,7 @@ import fi.jspit.mileagetracker.domain.UNSAVED
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.VehicleForm
 import fi.jspit.mileagetracker.domain.Warning
+import fi.jspit.mileagetracker.domain.planReferences
 import fi.jspit.mileagetracker.domain.planRestore
 import fi.jspit.mileagetracker.domain.report
 import fi.jspit.mileagetracker.domain.warnings
@@ -31,6 +34,7 @@ import fi.jspit.mileagetracker.io.CsvImport
 import fi.jspit.mileagetracker.io.CsvOptions
 import fi.jspit.mileagetracker.io.CsvTable
 import fi.jspit.mileagetracker.io.ImportPlan
+import fi.jspit.mileagetracker.io.ReferenceFile
 import fi.jspit.mileagetracker.text.Numbers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -104,6 +108,12 @@ sealed interface Editor {
         val options: CsvOptions,
         val plan: ImportPlan,
     ) : Editor
+
+    /** The preview of a file of customers and projects. */
+    data class OfReferences(
+        val file: ReferenceFile,
+        val plan: ReferencePlan,
+    ) : Editor
 }
 
 /** A question on top of everything. */
@@ -166,6 +176,10 @@ class AppState(
         private set
     var report by mutableStateOf(Report(emptyList()))
         private set
+
+    /** The customers and projects that can be chosen for a journey. */
+    var references by mutableStateOf(References())
+        private set
     var editor by mutableStateOf<Editor?>(null)
         private set
     var question by mutableStateOf<Question?>(null)
@@ -213,6 +227,7 @@ class AppState(
         val shown = period
         val (vehicles, rates, journeys) = withContext(io) { Triple(store.vehicles(), store.rates(), store.journeys(shown.first, shown.last)) }
         val readings = withContext(io) { vehicles.associate { v -> v.id to store.journeysOf(v.id).mapNotNull { it.odometer?.end }.maxOrNull() } }
+        references = withContext(io) { store.references() }
         this.vehicles = vehicles
         this.rates = rates
         lastReadings = readings.mapNotNull { (id, km) -> km?.let { id to it } }.toMap()
@@ -311,6 +326,7 @@ class AppState(
             is Editor.OfRate -> checked(open.form.check(numbers))?.let(::saveRate)
             is Editor.OfRestore -> restore(open)
             is Editor.OfImport -> import(open.plan)
+            is Editor.OfReferences -> store({ it.listChanged }) { save(open.plan.toWrite) }
             null -> Unit
         }
     }
@@ -437,27 +453,57 @@ class AppState(
     /** Asks for a backup, checks it and shows what is in it. */
     fun openBackup() =
         work {
-            val result =
-                try {
-                    val file = platform.openFile(FileType.BACKUP, Backup.MAX_BYTES) ?: return@work
-                    withContext(io) { Backup.read(file) }
-                } catch (_: FileTooLargeException) {
-                    Backup.Result.Bad(Backup.Problem.TOO_LARGE)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    message = { it.unreadable }
-                    return@work
-                }
-            when (result) {
+            when (val result = pick<Backup.Result>(FileType.BACKUP, Backup.MAX_BYTES, Backup.Result.Bad(Backup.Problem.TOO_LARGE), Backup::read)) {
+                null -> Unit
                 is Backup.Result.Good -> edit(withContext(io) { preview(result.backup, store.log()) })
-                is Backup.Result.Bad ->
-                    question =
-                        Question.Notice({ it.cannotRestore }) { s ->
-                            listOf(s.backupProblem(result.problem)) + result.faults.map { "${it.where}: ${s.backupFault(it.reason)}" }
-                        }
+                is Backup.Result.Bad -> refuse({ it.cannotRestore }, { it.backupProblem(result.problem) }, result.faults)
             }
         }
+
+    /** Asks for a file and reads it. Null when the person cancels, or when the file cannot be opened. */
+    private suspend fun <T : Any> pick(
+        type: FileType,
+        maxBytes: Int,
+        tooLarge: T,
+        read: (ByteArray) -> T,
+    ): T? =
+        try {
+            platform.openFile(type, maxBytes)?.let { file -> withContext(io) { read(file) } }
+        } catch (_: FileTooLargeException) {
+            tooLarge
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            message = { it.unreadable }
+            null
+        }
+
+    private fun refuse(
+        title: (Strings) -> String,
+        problem: (Strings) -> String,
+        faults: List<Backup.Fault>,
+    ) {
+        question = Question.Notice(title) { s -> listOf(problem(s)) + faults.map { "${it.where}: ${s.backupFault(it.reason)}" } }
+    }
+
+    /** Asks for a file of customers and projects, checks it and shows what it would change. */
+    fun openReferences() =
+        work {
+            val tooLarge = ReferenceFile.Result.Bad(ReferenceFile.Problem.TOO_LARGE)
+            val result = pick<ReferenceFile.Result>(FileType.REFERENCES, ReferenceFile.MAX_BYTES, tooLarge, ReferenceFile::read)
+            val good = (result as? ReferenceFile.Result.Good)?.file
+            val plan = good?.let { withContext(io) { planReferences(store.references(), it.references) } }
+            when {
+                result is ReferenceFile.Result.Bad -> refuse({ it.cannotImport }, { it.listProblem(result.problem) }, result.faults)
+                good == null || plan == null -> Unit
+                plan.tooMany -> refuse({ it.cannotImport }, { it.listProblem(ReferenceFile.Problem.LIST_FULL) }, emptyList())
+                else -> edit(Editor.OfReferences(good, plan))
+            }
+        }
+
+    fun askToDeleteReferences() {
+        question = Question.Delete({ it.removeListQuestion }, { it.removeListText }) { store({ it.deleted }) { deleteReferences() } }
+    }
 
     private fun preview(
         backup: Backup,
@@ -502,21 +548,18 @@ class AppState(
     /** Asks for a CSV file and shows what is in it. */
     fun openCsv() =
         work {
-            val result =
-                try {
-                    val file = platform.openFile(FileType.CSV, CsvTable.MAX_BYTES) ?: return@work
-                    withContext(io) { CsvTable.read(file) }
-                } catch (_: FileTooLargeException) {
-                    CsvTable.Result.Bad(CsvTable.Problem.TOO_LARGE)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    message = { it.unreadable }
-                    return@work
-                }
-            when (result) {
+            when (
+                val result =
+                    pick<CsvTable.Result>(
+                        FileType.CSV,
+                        CsvTable.MAX_BYTES,
+                        CsvTable.Result.Bad(CsvTable.Problem.TOO_LARGE),
+                        CsvTable::read,
+                    )
+            ) {
+                null -> Unit
                 is CsvTable.Result.Good -> edit(withContext(io) { preview(result.table, CsvOptions.of(result.table), store.log()) })
-                is CsvTable.Result.Bad -> question = Question.Notice({ it.cannotImport }) { listOf(it.csvProblem(result.problem)) }
+                is CsvTable.Result.Bad -> refuse({ it.cannotImport }, { it.csvProblem(result.problem) }, emptyList())
             }
         }
 

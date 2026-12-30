@@ -18,6 +18,8 @@ A mileage log tells where a person has been and when.
   are outside the application.
 - **Backups:** only when the person makes one. The file is not encrypted, and the application says so. A file to be
   restored is limited in size and checked as a whole before anything is written, and the restore is one transaction.
+- **List of customers and projects:** a file that the person chooses. It is limited in size and records and checked as a
+  whole before anything is written. It has names, codes and identifiers, and nothing is asked from the application that made it.
 - **CSV:** a text that a spreadsheet would run as a formula gets an apostrophe in front. An imported file is limited in
   size and rows, every cell is checked, and nothing in it is run.
 - **Database:** only bound parameters, and the rules that must always hold are in the database too.

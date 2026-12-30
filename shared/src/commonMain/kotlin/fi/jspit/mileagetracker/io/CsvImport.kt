@@ -8,8 +8,10 @@ import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Odometer
 import fi.jspit.mileagetracker.domain.Problem
 import fi.jspit.mileagetracker.domain.Recorded
+import fi.jspit.mileagetracker.domain.Reference
 import fi.jspit.mileagetracker.domain.RestoreMode
 import fi.jspit.mileagetracker.domain.RestorePlan
+import fi.jspit.mileagetracker.domain.SourceId
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.compensation
 import fi.jspit.mileagetracker.domain.newId
@@ -95,6 +97,8 @@ data class ImportPlan(
     val recorded: Int,
     /** Journeys whose distance and odometer differ by more than a kilometre. */
     val differFromOdometer: Int,
+    /** Journeys whose customer or project has only a name in the file. A name can belong to two, so it is left out. */
+    val withoutId: Int = 0,
 ) {
     val faultyRows: Int = faults.distinctBy { it.line }.size
 
@@ -140,14 +144,17 @@ class CsvImport(
         val drives = Drives(log.journeys)
         val journeys = mutableListOf<Journey>()
         val duplicates = mutableListOf<Int>()
+        var withoutId = 0
         for (row in table.rows) {
-            val journey = RowReader(row, garage).journey() ?: continue
+            val reader = RowReader(row, garage)
+            val journey = reader.journey() ?: continue
             if (drives.find(journey) != null) {
                 duplicates += row.line
                 if (!options.addDuplicates) continue
             }
             drives.add(journey)
             journeys += journey
+            if (reader.nameWithoutId) withoutId++
         }
         val used = journeys.mapTo(HashSet()) { it.vehicleId }
         return ImportPlan(
@@ -161,6 +168,7 @@ class CsvImport(
             newVehicles = garage.new,
             recorded = journeys.count { it.recorded != null },
             differFromOdometer = journeys.count { it.odometer != null && abs(it.meters - it.odometer.meters) > TOLERANCE_METERS },
+            withoutId = withoutId,
         )
     }
 
@@ -169,6 +177,8 @@ class CsvImport(
         private val garage: Garage,
     ) {
         private var good = true
+        var nameWithoutId = false
+            private set
 
         private fun fault(
             column: CsvColumn?,
@@ -283,6 +293,26 @@ class CsvImport(
             return (cents ?: counted)?.let { Recorded(it, perKm?.takeIf { rate -> rate > 0 }) }
         }
 
+        /** A customer or a project as it was called when the journey was recorded. */
+        private fun reference(
+            kind: Kind,
+            id: CsvColumn,
+            name: CsvColumn,
+            code: CsvColumn? = null,
+        ): Reference? {
+            val written = row.get(id)
+            if (written.isEmpty()) {
+                if (listOfNotNull(name, code).any { row.get(it).isNotEmpty() }) nameWithoutId = true
+                return null
+            }
+            val source = SourceId.parse(written)
+            if (source == null) fault(id, Problem.NOT_AN_ID)
+            if (kind == Kind.PRIVATE) fault(id, Problem.PRIVATE_REFERENCE)
+            val title = text(name, Limits.REFERENCE)
+            val short = code?.let { text(it, Limits.CODE, required = false) }.orEmpty()
+            return source?.let { Reference(it, title, short) }
+        }
+
         fun journey(): Journey? {
             val extra = row.cells.drop(table.header.size)
             if (extra.any { it.isNotBlank() }) {
@@ -300,8 +330,10 @@ class CsvImport(
             val meters = meters(odometer)
             val recorded = if (good) recorded(kind, meters) else null
             val notes = text(CsvColumn.NOTES, Limits.NOTES, required = false)
+            val customer = reference(kind, CsvColumn.CUSTOMER_ID, CsvColumn.CUSTOMER)
+            val project = reference(kind, CsvColumn.PROJECT_ID, CsvColumn.PROJECT, CsvColumn.PROJECT_CODE)
             if (!good || date == null) return null
-            return Journey(newId(), vehicleId, date, origin, destination, purpose, kind, meters, odometer, notes, version = 1, recorded = recorded)
+            return Journey(newId(), vehicleId, date, origin, destination, purpose, kind, meters, odometer, notes, 1, recorded, customer, project)
         }
     }
 

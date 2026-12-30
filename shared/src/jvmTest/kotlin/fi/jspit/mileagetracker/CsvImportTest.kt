@@ -22,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class CsvImportTest {
@@ -332,5 +333,34 @@ class CsvImportTest {
         val report = CsvImport.report(listOf("Line", "Column", "Content", "Mistake"), plan.faults, ',', { it.header(Language.EN) }, { it.name })
         assertEquals("\uFEFFLine,Column,Content,Mistake\r\n2,Type,'=HYPERLINK(1),UNKNOWN_KIND\r\n", report)
         assertTrue(plan.journeys.isEmpty())
+    }
+
+    /**
+     * Files that the template "mileage-tracker-journeys" of CSV and Excel Toolbox makes, version 1. They are the same as in
+     * samples/suite-templates of https://github.com/JSP-IT/csv-excel-toolbox. If this fails, the template needs a new version.
+     */
+    @Test
+    fun filesOfCsvAndExcelToolboxAreRead() {
+        val plans =
+            Language.entries.map { language ->
+                val name = "/csv-excel-toolbox/mileage-tracker-journeys-v1-${language.name.lowercase()}.csv"
+                val table = table(assertNotNull(javaClass.getResourceAsStream(name)).use { it.readBytes() })
+                CsvImport(table, CsvOptions.of(table), Log(), today).plan()
+            }
+        for (plan in plans) {
+            assertEquals(emptyList(), plan.problems())
+            assertEquals(listOf("ABC-123"), plan.newVehicles.map { it.plate })
+            assertEquals(0, plan.withoutId)
+            val journeys = plan.journeys.sortedBy { it.date }
+            assertEquals(listOf(41_500L, 12_300L, 8_000L, 23_000L), journeys.map { it.meters })
+            assertEquals(listOf(Kind.BUSINESS, Kind.BUSINESS, Kind.PRIVATE, Kind.BUSINESS), journeys.map { it.kind })
+            assertEquals(listOf(Odometer(48_372, 48_413), null, null, Odometer(48_500, 48_523)), journeys.map { it.odometer })
+            assertEquals(listOf(Recorded(2283, 5500), null, null, null), journeys.map { it.recorded })
+            assertEquals("=sovittu puhelimessa", journeys[1].notes)
+            assertEquals("customer-management/customer:12", journeys[0].customer?.source.toString())
+            assertEquals("P-2026-005 Kerhohuoneen remontti", journeys[0].project?.title)
+        }
+        val (english, finnish) = plans.map { plan -> plan.journeys.map { it.copy(id = "", vehicleId = "") } }
+        assertEquals(english, finnish)
     }
 }

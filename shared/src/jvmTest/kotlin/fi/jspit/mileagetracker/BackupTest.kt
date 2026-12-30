@@ -234,8 +234,8 @@ class BackupTest {
         assertEquals(Backup.Problem.NOT_A_BACKUP, bad("{\"format\":\"something else\",\"version\":1}").problem)
         assertEquals(Backup.Problem.DAMAGED, bad(good.dropLast(3)).problem)
         assertEquals(Backup.Problem.DAMAGED, bad(good.take(good.length / 2)).problem)
-        assertEquals(Backup.Problem.NEWER, bad(good.replaceFirst("\"version\":2", "\"version\":3")).problem)
-        assertEquals(Backup.Problem.INVALID, bad(good.replaceFirst("\"version\":2", "\"version\":\"2\"")).problem)
+        assertEquals(Backup.Problem.NEWER, bad(good.replaceFirst("\"version\":3", "\"version\":4")).problem)
+        assertEquals(Backup.Problem.INVALID, bad(good.replaceFirst("\"version\":3", "\"version\":\"3\"")).problem)
         assertEquals(Backup.Result.Bad(Backup.Problem.NOT_A_BACKUP), Backup.read(byteArrayOf(0xC3.toByte(), 0x28)))
         assertEquals(Backup.Result.Bad(Backup.Problem.TOO_LARGE), Backup.read(ByteArray(Backup.MAX_BYTES + 1)))
     }
@@ -294,9 +294,9 @@ class BackupTest {
                 .replace(
                     "\"kind\":",
                     "\"projectId\":\"p-1\",\"kind\":",
-                ).replaceFirst("\"app\":", "\"projects\":[{\"id\":\"p-1\",\"size\":1.5}],\"app\":")
+                ).replaceFirst("\"app\":", "\"trips\":[{\"id\":\"p-1\",\"size\":1.5}],\"app\":")
         val backup = read(file.encodeToByteArray())
-        assertEquals(setOf("projects", "journeys.projectId"), backup.unknown)
+        assertEquals(setOf("trips", "journeys.projectId"), backup.unknown)
         assertEquals(original, backup.log)
     }
 
@@ -320,6 +320,22 @@ class BackupTest {
                 listOf(rate("r", "2027-01-01").copy(version = 1)),
             )
         assertEquals(Backup(day("2027-02-19"), "0.2.0", log, mapOf("language" to "", "theme" to "DARK")), backup)
+    }
+
+    /** Version 2 had the compensation of imported journeys, and no customers or projects. */
+    @Test
+    fun theSecondVersionOfTheFormat() {
+        val file =
+            """
+            {"format":"jsp-it/mileage-tracker-backup","version":2,"created":"2027-02-19","app":"0.2.0","settings":{"language":"fi","theme":""},
+            "vehicles":[{"id":"van","name":"Van","plate":"ABC-123","archived":false,"version":1}],"rates":[],
+            "journeys":[{"id":"a","vehicleId":"van","date":"2027-02-01","origin":"Office","destination":"Customer","purpose":"Visit",
+            "kind":"business","meters":12500,"odometerStart":null,"odometerEnd":null,"notes":"","version":1,
+            "recordedCents":700,"recordedPerKmTenThousandths":null}]}
+            """.trimIndent()
+        val backup = read(file.encodeToByteArray())
+        val journey = journey("a").copy(version = 1, recorded = Recorded(700, null))
+        assertEquals(Log(listOf(van.copy(version = 1)), listOf(journey)) to emptySet(), backup.log to backup.unknown)
     }
 
     @Test

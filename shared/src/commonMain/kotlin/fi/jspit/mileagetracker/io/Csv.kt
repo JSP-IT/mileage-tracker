@@ -1,5 +1,6 @@
 package fi.jspit.mileagetracker.io
 
+import fi.jspit.mileagetracker.domain.Journey
 import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.domain.Report
@@ -22,6 +23,7 @@ object Csv {
         val numbers = Numbers(language)
         val delimiter = if (language == Language.FI) ';' else ','
         val byId = vehicles.associateBy { it.id }
+        val withReferences = report.rows.any { it.journey.customer != null || it.journey.project != null }
         val rows =
             report.rows.map { (journey, perKm, cents) ->
                 val vehicle = byId[journey.vehicleId]
@@ -45,10 +47,20 @@ object Csv {
                     perKm?.let { numbers.format(it, Numbers.RATE_DECIMALS, Numbers.MONEY_DECIMALS, grouped = false) }.orEmpty(),
                     cents?.let { numbers.format(it, Numbers.MONEY_DECIMALS, Numbers.MONEY_DECIMALS, grouped = false) }.orEmpty(),
                     journey.notes,
-                )
+                ) + if (withReferences) references(journey) else emptyList()
             }
-        return write(listOf(CsvColumn.entries.map { it.header(language) }) + rows, delimiter)
+        val columns = CsvColumn.entries.filter { withReferences || !it.isReference }
+        return write(listOf(columns.map { it.header(language) }) + rows, delimiter)
     }
+
+    private fun references(journey: Journey) =
+        listOf(
+            journey.customer?.name,
+            journey.customer?.source?.toString(),
+            journey.project?.code,
+            journey.project?.name,
+            journey.project?.source?.toString(),
+        ).map { it.orEmpty() }
 
     internal fun write(
         rows: List<List<String>>,
