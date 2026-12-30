@@ -279,6 +279,7 @@ class AppTest {
             show()
             press("Settings")
             pressBelow("Make a backup")
+            gone("The file was saved")
             platform.toOpen =
                 platform.files.values
                     .single()
@@ -314,6 +315,7 @@ class AppTest {
             show(state)
             press("Settings")
             pressBelow("Make a backup")
+            gone("The file was saved")
             val good = platform.files.values.single()
             val before = store.log()
             val files =

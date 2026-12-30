@@ -76,6 +76,7 @@ class PhoneTest {
         type("Name", "Truck")
         press("Save")
         see("Truck")
+        gone("Saved")
         press("Settings")
         pressBelow("Make a backup")
         see("The file was saved")
