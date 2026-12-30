@@ -31,6 +31,8 @@ fun SettingsScreen(state: AppState) {
                     OutlinedButton(onClick = state::openBackup) { Text(s.restoreBackup) }
                 }
                 Quiet(s.backupHint)
+                OutlinedButton(onClick = state::openCsv) { Text(s.importCsv) }
+                Quiet(s.importHint)
                 OutlinedButton(
                     onClick = state::askToDeleteAll,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),

@@ -166,6 +166,11 @@ fun JourneyEditor(
         state.FormField(Field.DISTANCE, s.distance, form.distance, keyboard = KeyboardType.Decimal, hint = s.distanceHint) {
             change(form.copy(distance = it), Field.DISTANCE)
         }
+        form.recorded?.takeIf { form.kind == Kind.BUSINESS }?.let { recorded ->
+            val rate = recorded.perKm?.let { " (${state.numbers.perKm(it)})" }.orEmpty()
+            val choices = listOf(true to s.keepRecorded(state.numbers.euros(recorded.cents) + rate), false to s.countFromRates)
+            Choice(s.compensation, choices, form.keepRecorded) { change(form.copy(keepRecorded = it)) }
+        }
         state.FormField(Field.NOTES, s.notes, form.notes, lines = 2) { change(form.copy(notes = it), Field.NOTES) }
     }
 }

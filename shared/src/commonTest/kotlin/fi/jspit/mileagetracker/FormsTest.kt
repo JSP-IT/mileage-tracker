@@ -7,6 +7,7 @@ import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.domain.Odometer
 import fi.jspit.mileagetracker.domain.Problem
 import fi.jspit.mileagetracker.domain.RateForm
+import fi.jspit.mileagetracker.domain.Recorded
 import fi.jspit.mileagetracker.domain.VehicleForm
 import fi.jspit.mileagetracker.text.Numbers
 import kotlin.test.Test
@@ -33,6 +34,27 @@ class FormsTest {
     fun aJourneyIsRead() {
         assertEquals(journey("a"), good.check(fi, today).value)
         assertEquals(good.copy(origin = "Office"), JourneyForm(journey("a"), fi))
+    }
+
+    @Test
+    fun anImportedCompensationStaysUntilThePersonSaysOtherwise() {
+        val imported = journey("a").copy(recorded = Recorded(500, null))
+        val form = JourneyForm(imported, fi)
+        assertEquals(imported, form.check(fi, today).value)
+        assertNull(
+            form
+                .copy(keepRecorded = false)
+                .check(fi, today)
+                .value!!
+                .recorded,
+        )
+        assertNull(
+            form
+                .copy(kind = Kind.PRIVATE)
+                .check(fi, today)
+                .value!!
+                .recorded,
+        )
     }
 
     @Test

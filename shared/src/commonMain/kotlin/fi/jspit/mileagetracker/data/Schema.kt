@@ -60,5 +60,16 @@ internal object Schema {
                 "CREATE TRIGGER rates_update BEFORE UPDATE ON rates BEGIN $RATES_OVERLAP END",
                 "CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL) STRICT",
             ),
+            // The compensation that came with an imported journey.
+            listOf(
+                """
+                ALTER TABLE journeys ADD COLUMN recorded_cents INTEGER
+                    CHECK (recorded_cents IS NULL OR (kind = 'BUSINESS' AND recorded_cents BETWEEN 0 AND 100000000))
+                """,
+                """
+                ALTER TABLE journeys ADD COLUMN recorded_per_km INTEGER
+                    CHECK (recorded_per_km IS NULL OR (recorded_cents IS NOT NULL AND recorded_per_km BETWEEN 1 AND 1000000))
+                """,
+            ),
         )
 }

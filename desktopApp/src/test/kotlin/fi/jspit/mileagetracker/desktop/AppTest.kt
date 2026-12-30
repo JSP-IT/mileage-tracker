@@ -19,6 +19,7 @@ import fi.jspit.mileagetracker.domain.Journey
 import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.ui.App
 import fi.jspit.mileagetracker.ui.AppState
+import fi.jspit.mileagetracker.ui.Editor
 import fi.jspit.mileagetracker.ui.Screen
 import fi.jspit.mileagetracker.ui.Theme
 import kotlinx.datetime.LocalDate
@@ -314,7 +315,7 @@ class AppTest {
                 mapOf(
                     "It is not a backup of this application." to "Date,Vehicle",
                     "The file is damaged or only a part of it is left." to good.dropLast(10),
-                    "It was made with a later version of the application." to good.replaceFirst("\"version\":1", "\"version\":99"),
+                    "It was made with a later version of the application." to good.replaceFirst("\"version\":2", "\"version\":99"),
                     "journeys 1: meters: not allowed" to good.replaceFirst("\"meters\":34000", "\"meters\":-5"),
                     "The file is too large" to "x".repeat(20_000_001),
                 )
@@ -330,6 +331,82 @@ class AppTest {
             platform.toOpen = null
             pressBelow("Restore a backup")
             doNotSee("This file cannot be restored")
+        }
+
+    @Test
+    fun journeysAreImportedFromACsvFile() =
+        runComposeUiTest {
+            store.fillWithExamples(Language.EN)
+            platform.toOpen =
+                (
+                    "Päivä;Rekisteritunnus;Lähtö;Minne;Tarkoitus;Matka km;Korvaus EUR\n" +
+                        "2.11.2026;ABC-123;Toimisto;Kuopio;Asennus;400,5;200,00\n" +
+                        "3.11.2026;NEW-1;Toimisto;Espoo;Käynti;20;\n" +
+                        "2.2.2027;ABC-123;Office;Customer, Bristol;Sama;34;\n" +
+                        "31.11.2026;ABC-123;Toimisto;Vantaa;Käynti;10;\n"
+                ).encodeToByteArray()
+            show()
+            press("Settings")
+            pressBelow("Import journeys from CSV")
+            see("Choose the columns for these first: From")
+            onNodeWithText("Import 0 journeys").assertIsNotEnabled()
+            val before = store.log()
+
+            pressBelow("From")
+            press("Lähtö")
+            see("Rows in the file: 4")
+            see("Rows with mistakes, left out: 1")
+            see("Line 5: Date – ”31.11.2026” – Enter a date")
+            pressBelow("Save the mistakes as a file")
+            assertContains(platform.files.getValue("import-mistakes-2027-02-19.csv"), "5,Date,31.11.2026,")
+            onNodeWithText("Vehicles that are not in the log: 1").performScrollTo().assertIsDisplayed()
+            pressBelow("Leave out their journeys")
+            onNodeWithText("Import 1 journey").performScrollTo().assertIsDisplayed()
+            pressBelow("Add them")
+            onNodeWithText("Import 2 journeys").performScrollTo().assertIsDisplayed()
+            // The same places and distance on the same day, although other words were used for the reason
+            pressBelow("Leave them out")
+            assertEquals(before, store.log(), "the preview writes nothing")
+
+            pressBelow("Import 2 journeys")
+            see("2 journeys were imported")
+            see("November 2026")
+            see("Toimisto – Kuopio")
+            // From the file and not from the rates
+            assertTrue(onAllNodesWithText("200.00 €").fetchSemanticsNodes().isNotEmpty())
+            assertEquals(8, all().size)
+
+            press("Toimisto – Kuopio")
+            onNodeWithText("Imported: 200.00 €").performScrollTo().assertIsSelected()
+            pressBelow("Count it from the rates")
+            saveForm()
+            // 400.5 km at 0.53 €
+            assertTrue(onAllNodesWithText("212.27 €").fetchSemanticsNodes().isNotEmpty())
+        }
+
+    @Test
+    fun theExportedFileCanBeImported() =
+        runComposeUiTest {
+            store.fillWithExamples(Language.EN)
+            val state = state(store, platform)
+            state.export()
+            val csv = platform.files.values.single()
+            val other = memoryStore()
+            platform.toOpen = csv.encodeToByteArray()
+            val clean = state(other, platform)
+            clean.openCsv()
+            clean.save()
+            assertEquals(6, other.journeys().size)
+            clean.export()
+            assertEquals(csv, platform.files.values.single())
+            platform.toOpen = "not a journey".encodeToByteArray()
+            clean.openCsv()
+            assertTrue((clean.editor as Editor.OfImport).plan.journeys.isEmpty())
+            platform.toOpen = ByteArray(0)
+            clean.leaveEditor()
+            clean.openCsv()
+            assertNotNull(clean.question)
+            other.close()
         }
 
     @Test

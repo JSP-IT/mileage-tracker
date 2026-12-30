@@ -6,6 +6,7 @@ import fi.jspit.mileagetracker.domain.Limits
 import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Odometer
 import fi.jspit.mileagetracker.domain.Rate
+import fi.jspit.mileagetracker.domain.Recorded
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.overlaps
 import fi.jspit.mileagetracker.text.Numbers
@@ -79,7 +80,16 @@ data class Backup(
             "odometerEnd" to journey.odometer?.end,
             "notes" to journey.notes,
             "version" to journey.version,
+            *recorded(journey.recorded),
         )
+
+    /** Few journeys have these, so the others are written without them. */
+    private fun recorded(recorded: Recorded?): Array<Pair<String, Any?>> =
+        if (recorded == null) {
+            emptyArray()
+        } else {
+            arrayOf("recordedCents" to recorded.cents, "recordedPerKmTenThousandths" to recorded.perKm)
+        }
 
     /** Why a file is not restored. */
     enum class Problem { TOO_LARGE, NOT_A_BACKUP, NEWER, DAMAGED, INVALID }
@@ -109,9 +119,10 @@ data class Backup(
 
         /**
          * Raise this when an earlier version of the application would lose something important by leaving out what it does
-         * not know. The reader must go on reading every earlier version.
+         * not know. The reader must go on reading every earlier version. Version 2 brought the compensation of imported
+         * journeys, which the rates of the log could otherwise change.
          */
-        const val VERSION = 1
+        const val VERSION = 2
 
         const val MAX_BYTES = 20_000_000
         const val MAX_JOURNEYS = 50_000
@@ -233,6 +244,10 @@ private class BackupReader {
         val end = fields.numberOrNull("odometerEnd", 0..Limits.ODOMETER)
         if ((start == null) != (end == null)) fields.fault(if (start == null) "odometerStart" else "odometerEnd", Backup.Reason.MISSING)
         if (start != null && end != null && end < start) fields.fault("odometerEnd", Backup.Reason.INVALID)
+        val cents = fields.numberOrNull("recordedCents", 0..Limits.CENTS)
+        val perKm = fields.numberOrNull("recordedPerKmTenThousandths", 1..Limits.PER_KM)
+        if (cents != null && kind == Kind.PRIVATE) fields.fault("recordedCents", Backup.Reason.INVALID)
+        if (cents == null && perKm != null) fields.fault("recordedCents", Backup.Reason.MISSING)
         return Journey(
             id = fields.text("id", MAX_ID),
             vehicleId = fields.text("vehicleId", MAX_ID),
@@ -245,6 +260,7 @@ private class BackupReader {
             odometer = if (start == null || end == null) null else Odometer(start, end),
             notes = fields.text("notes", Limits.NOTES, required = false),
             version = fields.number("version", versions),
+            recorded = cents?.let { Recorded(it, perKm) },
         )
     }
 

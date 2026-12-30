@@ -36,6 +36,14 @@ data class Journey(
     val odometer: Odometer? = null,
     val notes: String = "",
     val version: Long = UNSAVED,
+    val recorded: Recorded? = null,
+)
+
+/** The compensation that a business journey had where it was imported from. The rates of the log do not change it. */
+data class Recorded(
+    val cents: Long,
+    /** The rate it was counted with, in ten-thousandths of a euro, if the file told it. */
+    val perKm: Long?,
 )
 
 data class Odometer(
@@ -74,4 +82,5 @@ object Limits {
     const val METERS = 10_000_000L
     const val ODOMETER = 9_999_999L
     const val PER_KM = 1_000_000L
+    const val CENTS = 100_000_000L
 }

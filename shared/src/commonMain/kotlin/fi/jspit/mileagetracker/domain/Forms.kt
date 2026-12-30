@@ -4,7 +4,24 @@ import fi.jspit.mileagetracker.text.Numbers
 import kotlinx.datetime.LocalDate
 
 /** Why a field cannot be saved. The interface has the words. */
-enum class Problem { REQUIRED, TOO_LONG, NOT_A_NUMBER, OUT_OF_RANGE, NOT_A_DATE, BEFORE_START, BOTH_READINGS, FUTURE }
+enum class Problem {
+    REQUIRED,
+    TOO_LONG,
+    NOT_A_NUMBER,
+    OUT_OF_RANGE,
+    NOT_A_DATE,
+    BEFORE_START,
+    BOTH_READINGS,
+    FUTURE,
+    UNKNOWN_KIND,
+    UNKNOWN_VEHICLE,
+    AMBIGUOUS_VEHICLE,
+    AMBIGUOUS_NUMBER,
+    TOO_PRECISE,
+    TOO_MANY_CELLS,
+    COMPENSATION_DIFFERS,
+    PRIVATE_COMPENSATION,
+}
 
 enum class Field { NAME, PLATE, VEHICLE, DATE, ORIGIN, DESTINATION, PURPOSE, DISTANCE, ODOMETER_START, ODOMETER_END, NOTES, PER_KM, FROM, UNTIL }
 
@@ -86,6 +103,9 @@ data class JourneyForm(
     val odometerEnd: String = "",
     val notes: String = "",
     val version: Long = UNSAVED,
+    val recorded: Recorded? = null,
+    /** False when the person wants the rates of the log to give the compensation instead. */
+    val keepRecorded: Boolean = true,
 ) {
     constructor(journey: Journey, numbers: Numbers) : this(
         id = journey.id,
@@ -100,6 +120,7 @@ data class JourneyForm(
         odometerEnd = journey.odometer?.end?.toString() ?: "",
         notes = journey.notes,
         version = journey.version,
+        recorded = journey.recorded,
     )
 
     /** The distance can be left empty when both readings are given. A private journey needs no purpose. */
@@ -122,7 +143,8 @@ data class JourneyForm(
                 if (meters == null) problems[Field.DISTANCE] = Problem.REQUIRED
                 if (meters != null && meters !in 1..Limits.METERS) problems[Field.DISTANCE] = Problem.OUT_OF_RANGE
             }
-            result { Journey(id, vehicleId, day!!, origin, destination, purpose, kind, meters!!, odometer, notes, version) }
+            val recorded = recorded.takeIf { keepRecorded && kind == Kind.BUSINESS }
+            result { Journey(id, vehicleId, day!!, origin, destination, purpose, kind, meters!!, odometer, notes, version, recorded) }
         }
 
     private fun Checks.odometer(numbers: Numbers): Odometer? {

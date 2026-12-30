@@ -27,6 +27,10 @@ import fi.jspit.mileagetracker.domain.report
 import fi.jspit.mileagetracker.domain.warnings
 import fi.jspit.mileagetracker.io.Backup
 import fi.jspit.mileagetracker.io.Csv
+import fi.jspit.mileagetracker.io.CsvImport
+import fi.jspit.mileagetracker.io.CsvOptions
+import fi.jspit.mileagetracker.io.CsvTable
+import fi.jspit.mileagetracker.io.ImportPlan
 import fi.jspit.mileagetracker.text.Numbers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -93,6 +97,13 @@ sealed interface Editor {
         /** The way has been chosen, and there is something to do. */
         val possible: Boolean get() = plan?.let { it.mode == RestoreMode.REPLACE || !it.add.isEmpty } == true
     }
+
+    /** The preview of a CSV file. */
+    data class OfImport(
+        val table: CsvTable,
+        val options: CsvOptions,
+        val plan: ImportPlan,
+    ) : Editor
 }
 
 /** A question on top of everything. */
@@ -299,6 +310,7 @@ class AppState(
             is Editor.OfVehicle -> checked(open.form.check())?.let { vehicle -> store({ it.saved }) { save(vehicle) } }
             is Editor.OfRate -> checked(open.form.check(numbers))?.let(::saveRate)
             is Editor.OfRestore -> restore(open)
+            is Editor.OfImport -> import(open.plan)
             null -> Unit
         }
     }
@@ -486,6 +498,86 @@ class AppState(
         }
         if (plan.mode == RestoreMode.REPLACE && !plan.before.isEmpty) question = Question.Replace(write) else write()
     }
+
+    /** Asks for a CSV file and shows what is in it. */
+    fun openCsv() =
+        work {
+            val result =
+                try {
+                    val file = platform.openFile(FileType.CSV, CsvTable.MAX_BYTES) ?: return@work
+                    withContext(io) { CsvTable.read(file) }
+                } catch (_: FileTooLargeException) {
+                    CsvTable.Result.Bad(CsvTable.Problem.TOO_LARGE)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    message = { it.unreadable }
+                    return@work
+                }
+            when (result) {
+                is CsvTable.Result.Good -> edit(withContext(io) { preview(result.table, CsvOptions.of(result.table), store.log()) })
+                is CsvTable.Result.Bad -> question = Question.Notice({ it.cannotImport }) { listOf(it.csvProblem(result.problem)) }
+            }
+        }
+
+    private fun preview(
+        table: CsvTable,
+        options: CsvOptions,
+        log: Log,
+    ) = Editor.OfImport(table, options, CsvImport(table, options, log, today()).plan())
+
+    fun change(options: CsvOptions) = previewAgain { preview(it.table, options, it.plan.before) }
+
+    /** Another delimiter makes other columns, so they are looked for again. */
+    fun change(delimiter: Char) =
+        previewAgain { open ->
+            val table = open.table.with(delimiter)
+            if (table == null) null else preview(table, CsvOptions.of(table), open.plan.before)
+        }
+
+    private fun previewAgain(make: (Editor.OfImport) -> Editor.OfImport?) {
+        val open = editor as? Editor.OfImport ?: return
+        work {
+            val next = withContext(io) { make(open) }
+            when {
+                // Closed or changed meanwhile
+                editor !== open -> Unit
+                next == null -> message = { it.csvProblem(CsvTable.Problem.OPEN_QUOTE) }
+                else -> {
+                    // The file is as it was, so leaving the preview loses nothing.
+                    opened = next
+                    editor = next
+                }
+            }
+        }
+    }
+
+    private fun import(plan: ImportPlan) {
+        if (plan.journeys.isEmpty()) return
+        busy = true
+        work {
+            try {
+                withContext(io) { store.restore(plan.toWrite()) }
+                closeEditor()
+                message = { it.imported(plan.journeys.size) }
+                screen = Screen.JOURNEYS
+                period = Period.month(plan.journeys.maxOf { it.date })
+                load()
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** The mistakes of the file, for correcting them in it. */
+    fun saveFaults(plan: ImportPlan) =
+        work {
+            val s = strings
+            val delimiter = if (language == Language.FI) ';' else ','
+            val header = listOf(s.row, s.column, s.content, s.mistake)
+            val csv = CsvImport.report(header, plan.faults, delimiter, { it.header(language) }, s::problem)
+            if (platform.saveFile("${s.mistakesFile}-${today()}.csv", csv.encodeToByteArray())) message = { it.exported }
+        }
 
     fun title(period: Period): String =
         if (period.wholeYear) "${period.first.year}" else "${strings.months[period.first.month.number - 1]} ${period.first.year}"

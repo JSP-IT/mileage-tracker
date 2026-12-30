@@ -25,6 +25,8 @@ By JSP-IT Solutions.
 - **Compensation rates** with the days they are in force, for all vehicles or for one. A new rate does not change old
   journeys, and you are told if an edit would.
 - **Totals** of a month or a year, business and private apart, and their **export as CSV** for a spreadsheet.
+- **Importing journeys from CSV**, with a look at the result first. Mistakes and journeys that are in the log already are
+  told, and what was paid before stays as it was.
 - **A backup file** that can be restored on a phone or a computer, after a look at what it has and a choice between
   replacing the log and adding what is missing.
 - **Deleting** a journey, or everything at once.
@@ -55,10 +57,10 @@ By JSP-IT Solutions.
 | ![Korvaustasot ja niiden voimassaolo](docs/screenshots/fi/rates.png) | ![Matkat tummalla teemalla](docs/screenshots/fi/journeys-dark.png) |
 | **Korvaukset** | **Tumma teema** |
 
-| |
-| --- |
-| <img src="docs/screenshots/fi/restore-phone.png" alt="Varmuuskopion ja puhelimen tiedot sekä valinta, säilytetäänkö vai korvataanko päiväkirja" width="260"> |
-| **Varmuuskopion palauttaminen** |
+| | |
+| --- | --- |
+| <img src="docs/screenshots/fi/restore-phone.png" alt="Varmuuskopion ja puhelimen tiedot sekä valinta, säilytetäänkö vai korvataanko päiväkirja" width="260"> | <img src="docs/screenshots/fi/import-phone.png" alt="Mitä tiedostosta tuotaisiin, ja rivi, joka jää pois, koska päivää ei ole" width="260"> |
+| **Varmuuskopion palauttaminen** | **Matkojen tuonti** |
 
 </details>
 
@@ -109,7 +111,7 @@ default and the only way to use it now.
 
 Each device has a log of its own. Journeys that you write on a phone do not appear on a computer by themselves. You can
 make a backup on one device and add it to the log of another by hand, but that is not synchronization: changes and
-deletions do not follow, and what differs stays as it is on the device. The CSV file cannot be imported.
+deletions do not follow, and what differs stays as it is on the device.
 
 - Choose **one device for one vehicle**. The warnings about the odometer and about writing a journey twice only know the
   journeys of the same device.
@@ -141,9 +143,9 @@ How the modes work in the whole suite:
 There are none now. The application does not connect to any other application, and has no sign-in, roles or settings for
 it. Business Suite offers it only for download.
 
-The [CSV file](#csv) goes out only, for a spreadsheet or a bookkeeper. For example, CSV and Excel Toolbox opens it like
-any CSV file, but neither application has a special format for the other. The journeys belong to this application, and
-a CSV file is a copy: changes in it do not come back.
+The [CSV file](#csv) goes to a spreadsheet or a bookkeeper, and journeys can be [imported](#importing-journeys) from one,
+whichever program made it. The person moves the file; no application sends it to another. The journeys belong to this
+application, and a CSV file is a copy: importing adds journeys, and never changes or deletes the ones in the log.
 
 A [one-time transfer to Travel Expenses](docs/data-formats.md#planned-travel-expenses) is planned for later. That
 application does not exist yet, and nothing of the transfer has been made.
@@ -156,6 +158,8 @@ How the applications of the suite work together:
 - Distance × the rate of the day, rounded to a cent for each journey, half a cent upwards. The total is the sum of the
   rounded journeys, so it matches the rows of the CSV.
 - A vehicle's own rate comes before the common one.
+- **An imported compensation stays as it was in the file.** The rates of the log do not change it, until you open the
+  journey and choose *Count it from the rates*.
 - Private journeys have no compensation. Business journeys on a day without a rate are not in the sum, and the
   application says how many there are.
 
@@ -171,6 +175,24 @@ points. Dates are always like `2027-02-19`.
 Date,Vehicle,Plate,From,To,Purpose,Type,Distance km,Odometer start,Odometer end,Rate EUR/km,Compensation EUR,Notes
 2027-02-17,Van,ABC-123,Office,"Customer, Newport",Visit for a quote,business,41,48372,48413,0.61,25.01,
 ```
+
+### Importing journeys
+
+*Settings → Import journeys from CSV* reads such a file, and also ones from elsewhere. Before anything is added, you see
+what would be:
+
+- The columns are recognized by their Finnish or English names, in any order. You can choose the others yourself, and
+  change the delimiter and the decimal separator if they were guessed wrong.
+- **Rows with mistakes** are left out. Each is told with its line and reason, and the list can be saved as a file.
+- **Journeys that seem to be in the log already** are left out, unless you want them.
+- **Vehicles** are found by their registration number, or by their name if there is none. The ones that are not in the log
+  can be added, or their journeys left out.
+- **Compensation**: if the file has one, it stays as it is. Otherwise the rates of the log are used.
+
+<img src="docs/screenshots/import-phone.png" alt="What would be imported from a file, with a row left out because of a day that does not exist" width="260">
+
+The import is written all at once or not at all. [docs/data-formats.md](docs/data-formats.md#journeys-as-csv) has the
+columns and what is accepted in them.
 
 ## Your data
 
@@ -237,7 +259,7 @@ tests and the rest.
 
 | Module | What it has |
 | --- | --- |
-| `shared` | The model, rules, forms, number formats, CSV, backups and storage. No interface. |
+| `shared` | The model, rules, forms, number formats, CSV in and out, backups and storage. No interface. |
 | `ui` | The interface, in Compose Multiplatform. |
 | `desktopApp`, `androidApp` | What differs: the start, the file dialogs and the data folder. |
 

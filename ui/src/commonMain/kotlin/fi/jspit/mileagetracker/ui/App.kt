@@ -102,6 +102,7 @@ private fun Content(state: AppState) {
         is Editor.OfVehicle -> VehicleEditor(state, editor.form)
         is Editor.OfRate -> RateEditor(state, editor.form)
         is Editor.OfRestore -> RestoreScreen(state, editor)
+        is Editor.OfImport -> ImportScreen(state, editor)
         null ->
             when (state.screen) {
                 Screen.JOURNEYS -> JourneysScreen(state)
@@ -250,6 +251,7 @@ private fun warningText(
     return when (warning) {
         is Warning.Duplicate -> s.duplicate(n.date(warning.other.date))
         is Warning.DistanceDiffers -> s.distanceDiffers(n.km(warning.meters), n.km(warning.odometerMeters))
+        is Warning.RecordedDiffers -> s.recordedDiffers(n.euros(warning.cents), n.euros(warning.counted))
         is Warning.Gap -> s.gap(n.wholeKm(warning.km), n.date(warning.other.date))
         is Warning.Overlap -> s.overlap(n.wholeKm(warning.km), n.date(warning.other.date))
     }

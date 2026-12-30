@@ -1,6 +1,7 @@
 package fi.jspit.mileagetracker
 
 import fi.jspit.mileagetracker.domain.Kind
+import fi.jspit.mileagetracker.domain.Recorded
 import fi.jspit.mileagetracker.domain.Warning
 import fi.jspit.mileagetracker.domain.compensation
 import fi.jspit.mileagetracker.domain.rateFor
@@ -57,6 +58,16 @@ class RulesTest {
         assertEquals(688, result.cents)
         assertEquals(1, result.withoutRate)
         assertNull(result.rows[1].cents)
+    }
+
+    @Test
+    fun anImportedCompensationIsNotCountedAgain() {
+        val imported = journey("a", meters = 10_000).copy(recorded = Recorded(570, 5700))
+        val row = report(listOf(imported), listOf(rate("r", "2027-01-01"))).rows.single()
+        assertEquals(570L to 5700L, row.cents to row.perKm)
+        assertEquals(0, report(listOf(imported.copy(recorded = Recorded(570, null))), emptyList()).withoutRate)
+        assertEquals(emptyList(), warnings(imported, emptyList()))
+        assertEquals(listOf<Warning>(Warning.RecordedDiffers(570, 1140)), warnings(imported.copy(meters = 20_000), emptyList()))
     }
 
     @Test
