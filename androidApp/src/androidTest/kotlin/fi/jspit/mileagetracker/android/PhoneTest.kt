@@ -1,5 +1,6 @@
 package fi.jspit.mileagetracker.android
 
+import android.net.Uri
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -13,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /** The same interface as on the desktop, where it is tested more closely. Here: that it works on a phone. */
 @OptIn(ExperimentalTestApi::class)
@@ -55,6 +57,45 @@ class PhoneTest {
         phone.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         see("Office – Customer")
     }
+
+    /** The system's own dialog is left out: it answers with a file of the test. Writing and reading go the real way. */
+    @Test
+    fun aBackupIsMadeAndRestored() {
+        val file = File(phone.activity.cacheDir, "backup.json").apply { delete() }
+        phone.activityRule.scenario.onActivity { activity ->
+            val platform = (activity.application as MileageTrackerApp).platform
+            platform.askWhereToSave = { name, type ->
+                check(name.endsWith(".json") && type == AndroidPlatform.JSON)
+                platform.fileChosen(Uri.fromFile(file))
+            }
+            platform.askWhatToOpen = { platform.fileChosen(Uri.fromFile(file)) }
+        }
+        see("Journeys")
+        press("Vehicles")
+        press("Add vehicle")
+        type("Name", "Truck")
+        press("Save")
+        see("Truck")
+        press("Settings")
+        pressBelow("Make a backup")
+        see("The file was saved")
+        pressBelow("Delete everything")
+        press("Delete")
+        see("Deleted")
+        press("Vehicles")
+        see("No vehicles yet.")
+
+        press("Settings")
+        pressBelow("Restore a backup")
+        see("The log is empty.")
+        pressBelow("Restore")
+        see("The backup was restored")
+        press("Vehicles")
+        see("Truck")
+        file.delete()
+    }
+
+    private fun pressBelow(text: String) = phone.onNodeWithText(text).performScrollTo().performClick()
 
     @Test
     fun theApplicationAsksForNoPermissions() {

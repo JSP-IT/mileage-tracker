@@ -13,6 +13,8 @@ import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.ui.App
 import fi.jspit.mileagetracker.ui.AppIcon
 import fi.jspit.mileagetracker.ui.AppState
+import fi.jspit.mileagetracker.ui.FileTooLargeException
+import fi.jspit.mileagetracker.ui.FileType
 import fi.jspit.mileagetracker.ui.Platform
 import fi.jspit.mileagetracker.ui.Strings
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +31,7 @@ import java.nio.file.StandardOpenOption
 import java.util.Locale
 import java.util.Properties
 import javax.swing.JOptionPane
+import kotlin.io.path.inputStream
 import kotlin.io.path.writeBytes
 import kotlin.system.exitProcess
 
@@ -52,6 +55,21 @@ class DesktopPlatform : Platform {
         val chosen = dialog.file ?: return false
         withContext(Dispatchers.IO) { Path.of(dialog.directory, chosen).writeBytes(content) }
         return true
+    }
+
+    override suspend fun openFile(
+        type: FileType,
+        maxBytes: Int,
+    ): ByteArray? {
+        val dialog = FileDialog(window, type.extension.uppercase(), FileDialog.LOAD)
+        dialog.setFilenameFilter { _, name -> name.lowercase().endsWith(".${type.extension}") }
+        dialog.isVisible = true
+        val chosen = dialog.file ?: return null
+        return withContext(Dispatchers.IO) {
+            val content = Path.of(dialog.directory, chosen).inputStream().use { it.readNBytes(maxBytes + 1) }
+            if (content.size > maxBytes) throw FileTooLargeException()
+            content
+        }
     }
 }
 

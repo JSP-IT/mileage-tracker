@@ -60,6 +60,9 @@ data class Rate(
     fun covers(date: LocalDate): Boolean = date >= from && (until == null || date <= until)
 }
 
+/** True when both would be in force on the same day. */
+fun Rate.overlaps(other: Rate): Boolean = (other.until == null || from <= other.until) && (until == null || other.from <= until)
+
 const val METERS_PER_KM = 1_000L
 
 object Limits {

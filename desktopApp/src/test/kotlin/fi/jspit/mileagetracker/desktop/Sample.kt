@@ -9,6 +9,8 @@ import fi.jspit.mileagetracker.domain.Odometer
 import fi.jspit.mileagetracker.domain.Rate
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.ui.AppState
+import fi.jspit.mileagetracker.ui.FileTooLargeException
+import fi.jspit.mileagetracker.ui.FileType
 import fi.jspit.mileagetracker.ui.Platform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +19,7 @@ import kotlinx.datetime.LocalDate
 /** The day on which the tests and the pictures happen. */
 val today = LocalDate(2027, 2, 19)
 
-/** Keeps the saved files instead of asking where to put them. */
+/** Keeps the saved files instead of asking where to put them, and opens [toOpen]. */
 class TestPlatform(
     override val systemLanguage: Language = Language.EN,
 ) : Platform {
@@ -27,6 +29,7 @@ class TestPlatform(
 
     val files = mutableMapOf<String, String>()
     var cancel = false
+    var toOpen: ByteArray? = null
 
     override suspend fun saveFile(
         name: String,
@@ -35,6 +38,11 @@ class TestPlatform(
         if (!cancel) files[name] = content.decodeToString()
         return !cancel
     }
+
+    override suspend fun openFile(
+        type: FileType,
+        maxBytes: Int,
+    ): ByteArray? = toOpen?.also { if (it.size > maxBytes) throw FileTooLargeException() }
 }
 
 fun memoryStore() = Store.open(BundledSQLiteDriver(), ":memory:")

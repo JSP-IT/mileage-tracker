@@ -81,16 +81,10 @@ class Numbers(
     /** Reads a date in the language's own order, or as 2027-02-01, or returns null. */
     fun parseDate(text: String): LocalDate? {
         val s = text.trim()
-        ISO.matchEntire(s)?.let { return date(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }
+        isoDate(s)?.let { return it }
         val match = DAY_FIRST.matchEntire(s) ?: return null
         return date(match.groupValues[3], match.groupValues[2], match.groupValues[1])
     }
-
-    private fun date(
-        year: String,
-        month: String,
-        day: String,
-    ): LocalDate? = runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()?.takeIf { it.year in YEARS }
 
     private fun two(n: Int) = n.toString().padStart(2, '0')
 
@@ -103,5 +97,14 @@ class Numbers(
         private val YEARS = 1990..2099
         private val ISO = Regex("(\\d{4})-(\\d{2})-(\\d{2})")
         private val DAY_FIRST = Regex("(\\d{1,2})[./](\\d{1,2})[./](\\d{4})")
+
+        /** Reads only dates like 2027-02-01, for files. */
+        fun isoDate(text: String): LocalDate? = ISO.matchEntire(text)?.let { date(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }
+
+        private fun date(
+            year: String,
+            month: String,
+            day: String,
+        ): LocalDate? = runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()?.takeIf { it.year in YEARS }
     }
 }

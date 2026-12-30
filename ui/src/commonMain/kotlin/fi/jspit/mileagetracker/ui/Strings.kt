@@ -2,6 +2,7 @@ package fi.jspit.mileagetracker.ui
 
 import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.domain.Problem
+import fi.jspit.mileagetracker.io.Backup
 
 /** Every text of the interface. A text that lacks a language does not compile. */
 interface Strings {
@@ -123,6 +124,49 @@ interface Strings {
     val licences: String
     val close: String
 
+    val backUp: String
+    val restoreBackup: String
+    val backupHint: String
+    val backupFile: String
+    val backupImpossible: String
+    val unreadable: String
+    val cannotRestore: String
+
+    fun backupProblem(problem: Backup.Problem): String
+
+    fun backupFault(reason: Backup.Reason): String
+
+    val inBackup: String
+
+    fun backupMade(
+        date: String,
+        version: String,
+    ): String
+
+    val unknownFields: String
+    val onDevice: String
+    val logIsEmpty: String
+    val howToRestore: String
+    val merge: String
+    val replace: String
+    val replaceQuestion: String
+    val replaceText: String
+    val backUpFirst: String
+    val mergeText: String
+    val nothingToAdd: String
+    val journeysToAdd: String
+    val vehiclesToAdd: String
+    val ratesToAdd: String
+    val alreadySame: String
+    val keptOwn: String
+    val duplicatesLeftOut: String
+    val ratesLeftOut: String
+    val matchedVehicles: String
+    val changedByRates: String
+    val differentCompensation: String
+    val restore: String
+    val restored: String
+
     fun problem(problem: Problem): String
 
     companion object {
@@ -239,7 +283,7 @@ object En : Strings {
     override val light = "Light"
     override val dark = "Dark"
     override val data = "Your data"
-    override val dataHint = "Everything is only on this device. Export the journeys regularly: there is no other copy."
+    override val dataHint = "Everything is only on this device. Make a backup regularly and keep it elsewhere: there is no other copy."
     override val deleteAll = "Delete everything"
     override val deleteAllText = "All vehicles, journeys and rates are deleted for good."
     override val deleted = "Deleted"
@@ -247,6 +291,65 @@ object En : Strings {
     override val aboutText = "The application makes no connections and does not use your location."
     override val licences = "Open-source licences"
     override val close = "Close"
+
+    override val backUp = "Make a backup"
+    override val restoreBackup = "Restore a backup"
+    override val backupHint =
+        "The backup is a file with all vehicles, journeys and rates. It is not encrypted, so keep it in a safe place."
+    override val backupFile = "mileage-backup"
+    override val backupImpossible = "A backup could not be made of this log. Nothing was saved."
+    override val unreadable = "The file could not be read."
+    override val cannotRestore = "This file cannot be restored"
+
+    override fun backupProblem(problem: Backup.Problem) =
+        when (problem) {
+            Backup.Problem.TOO_LARGE -> "The file is too large to be a backup of this application."
+            Backup.Problem.NOT_A_BACKUP -> "It is not a backup of this application."
+            Backup.Problem.NEWER -> "It was made with a later version of the application. Update the application first."
+            Backup.Problem.DAMAGED -> "The file is damaged or only a part of it is left."
+            Backup.Problem.INVALID -> "There are mistakes in the file. Nothing was changed."
+        }
+
+    override fun backupFault(reason: Backup.Reason) =
+        when (reason) {
+            Backup.Reason.MISSING -> "missing"
+            Backup.Reason.INVALID -> "not allowed"
+            Backup.Reason.DUPLICATE -> "the same identifier twice"
+            Backup.Reason.UNKNOWN_VEHICLE -> "no such vehicle in the file"
+            Backup.Reason.OVERLAP -> "in force at the same time as another rate"
+        }
+
+    override val inBackup = "In the backup"
+
+    override fun backupMade(
+        date: String,
+        version: String,
+    ) = "Made on $date with version $version"
+
+    override val unknownFields = "This version of the application does not know these, and leaves them out:"
+    override val onDevice = "On this device now"
+    override val logIsEmpty = "The log is empty."
+    override val howToRestore = "What to do with the log on this device?"
+    override val merge = "Keep it and add what is missing"
+    override val replace = "Replace it with the backup"
+    override val replaceQuestion = "Replace the whole log?"
+    override val replaceText =
+        "All vehicles, journeys and rates on this device are deleted, and the ones in the backup take their place. The language and the theme change too."
+    override val backUpFirst = "Back up this log first"
+    override val mergeText = "Nothing on this device is changed or deleted."
+    override val nothingToAdd = "There is nothing to add."
+    override val journeysToAdd = "Journeys to add"
+    override val vehiclesToAdd = "Vehicles to add"
+    override val ratesToAdd = "Rates to add"
+    override val alreadySame = "On this device already"
+    override val keptOwn = "Different on this device, kept as they are here"
+    override val duplicatesLeftOut = "Journeys that seem to be in the log already, left out"
+    override val ratesLeftOut = "Rates that overlap with one on this device, left out"
+    override val matchedVehicles = "Vehicles with the same registration number as one on this device, combined with it"
+    override val changedByRates = "Journeys on this device whose compensation the added rates change"
+    override val differentCompensation = "Added journeys whose compensation differs from the backup, because the rates here differ"
+    override val restore = "Restore"
+    override val restored = "The backup was restored"
 
     override fun problem(problem: Problem) =
         when (problem) {
@@ -383,7 +486,7 @@ object Fi : Strings {
     override val light = "Vaalea"
     override val dark = "Tumma"
     override val data = "Tietosi"
-    override val dataHint = "Kaikki on vain tällä laitteella. Vie matkat säännöllisesti: muuta kopiota ei ole."
+    override val dataHint = "Kaikki on vain tällä laitteella. Tee varmuuskopio säännöllisesti ja säilytä se muualla: muuta kopiota ei ole."
     override val deleteAll = "Poista kaikki"
     override val deleteAllText = "Kaikki ajoneuvot, matkat ja korvaustasot poistetaan pysyvästi."
     override val deleted = "Poistettu"
@@ -391,6 +494,65 @@ object Fi : Strings {
     override val aboutText = "Sovellus ei ota mitään yhteyksiä eikä käytä sijaintiasi."
     override val licences = "Avoimen lähdekoodin lisenssit"
     override val close = "Sulje"
+
+    override val backUp = "Tee varmuuskopio"
+    override val restoreBackup = "Palauta varmuuskopio"
+    override val backupHint =
+        "Varmuuskopio on tiedosto, jossa ovat kaikki ajoneuvot, matkat ja korvaustasot. Sitä ei ole salattu, joten säilytä se turvallisessa paikassa."
+    override val backupFile = "ajopaivakirja-varmuuskopio"
+    override val backupImpossible = "Tästä päiväkirjasta ei voitu tehdä varmuuskopiota. Mitään ei tallennettu."
+    override val unreadable = "Tiedostoa ei voitu lukea."
+    override val cannotRestore = "Tätä tiedostoa ei voi palauttaa"
+
+    override fun backupProblem(problem: Backup.Problem) =
+        when (problem) {
+            Backup.Problem.TOO_LARGE -> "Tiedosto on liian suuri tämän sovelluksen varmuuskopioksi."
+            Backup.Problem.NOT_A_BACKUP -> "Se ei ole tämän sovelluksen varmuuskopio."
+            Backup.Problem.NEWER -> "Se on tehty sovelluksen uudemmalla versiolla. Päivitä ensin sovellus."
+            Backup.Problem.DAMAGED -> "Tiedosto on vioittunut tai siitä puuttuu osa."
+            Backup.Problem.INVALID -> "Tiedostossa on virheitä. Mitään ei muutettu."
+        }
+
+    override fun backupFault(reason: Backup.Reason) =
+        when (reason) {
+            Backup.Reason.MISSING -> "puuttuu"
+            Backup.Reason.INVALID -> "ei kelpaa"
+            Backup.Reason.DUPLICATE -> "sama tunniste kahdesti"
+            Backup.Reason.UNKNOWN_VEHICLE -> "ajoneuvoa ei ole tiedostossa"
+            Backup.Reason.OVERLAP -> "voimassa samaan aikaan toisen korvaustason kanssa"
+        }
+
+    override val inBackup = "Varmuuskopiossa"
+
+    override fun backupMade(
+        date: String,
+        version: String,
+    ) = "Tehty $date sovelluksen versiolla $version"
+
+    override val unknownFields = "Tämä sovelluksen versio ei tunne näitä ja jättää ne pois:"
+    override val onDevice = "Tällä laitteella nyt"
+    override val logIsEmpty = "Päiväkirja on tyhjä."
+    override val howToRestore = "Mitä tehdään tämän laitteen päiväkirjalle?"
+    override val merge = "Säilytä se ja lisää puuttuvat"
+    override val replace = "Korvaa se varmuuskopiolla"
+    override val replaceQuestion = "Korvataanko koko päiväkirja?"
+    override val replaceText =
+        "Kaikki tämän laitteen ajoneuvot, matkat ja korvaustasot poistetaan, ja varmuuskopion tiedot tulevat niiden tilalle. Myös kieli ja teema vaihtuvat."
+    override val backUpFirst = "Varmuuskopioi ensin tämä päiväkirja"
+    override val mergeText = "Mitään tällä laitteella ei muuteta eikä poisteta."
+    override val nothingToAdd = "Ei mitään lisättävää."
+    override val journeysToAdd = "Lisättäviä matkoja"
+    override val vehiclesToAdd = "Lisättäviä ajoneuvoja"
+    override val ratesToAdd = "Lisättäviä korvaustasoja"
+    override val alreadySame = "Jo tällä laitteella"
+    override val keptOwn = "Tällä laitteella erilaisia, säilyvät ennallaan"
+    override val duplicatesLeftOut = "Matkoja, jotka näyttävät olevan jo päiväkirjassa, jätetään pois"
+    override val ratesLeftOut = "Korvaustasoja, jotka menevät päällekkäin tämän laitteen tason kanssa, jätetään pois"
+    override val matchedVehicles = "Ajoneuvoja, joilla on sama rekisteritunnus kuin tällä laitteella olevalla, yhdistetään siihen"
+    override val changedByRates = "Tämän laitteen matkoja, joiden korvausta lisättävät korvaustasot muuttavat"
+    override val differentCompensation = "Lisättäviä matkoja, joiden korvaus eroaa varmuuskopiosta, koska korvaustasot ovat täällä erilaiset"
+    override val restore = "Palauta"
+    override val restored = "Varmuuskopio palautettiin"
 
     override fun problem(problem: Problem) =
         when (problem) {

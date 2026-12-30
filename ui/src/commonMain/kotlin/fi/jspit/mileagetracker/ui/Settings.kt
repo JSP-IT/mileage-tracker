@@ -1,6 +1,7 @@
 package fi.jspit.mileagetracker.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +26,11 @@ fun SettingsScreen(state: AppState) {
         item {
             Section(s.data) {
                 Text(s.dataHint)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = state::backUp) { Text(s.backUp) }
+                    OutlinedButton(onClick = state::openBackup) { Text(s.restoreBackup) }
+                }
+                Quiet(s.backupHint)
                 OutlinedButton(
                     onClick = state::askToDeleteAll,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),

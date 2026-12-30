@@ -11,16 +11,21 @@ import fi.jspit.mileagetracker.domain.Field
 import fi.jspit.mileagetracker.domain.Journey
 import fi.jspit.mileagetracker.domain.JourneyForm
 import fi.jspit.mileagetracker.domain.Language
+import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Problem
 import fi.jspit.mileagetracker.domain.Rate
 import fi.jspit.mileagetracker.domain.RateForm
 import fi.jspit.mileagetracker.domain.Report
+import fi.jspit.mileagetracker.domain.RestoreMode
+import fi.jspit.mileagetracker.domain.RestorePlan
 import fi.jspit.mileagetracker.domain.UNSAVED
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.VehicleForm
 import fi.jspit.mileagetracker.domain.Warning
+import fi.jspit.mileagetracker.domain.planRestore
 import fi.jspit.mileagetracker.domain.report
 import fi.jspit.mileagetracker.domain.warnings
+import fi.jspit.mileagetracker.io.Backup
 import fi.jspit.mileagetracker.io.Csv
 import fi.jspit.mileagetracker.text.Numbers
 import kotlinx.coroutines.CancellationException
@@ -74,6 +79,20 @@ sealed interface Editor {
     data class OfRate(
         val form: RateForm,
     ) : Editor
+
+    /** Not a form, but the preview of a backup. */
+    data class OfRestore(
+        val backup: Backup,
+        val inBackup: Summary,
+        val onDevice: Summary,
+        val plans: Map<RestoreMode, RestorePlan>,
+        val mode: RestoreMode?,
+    ) : Editor {
+        val plan: RestorePlan? get() = plans[mode]
+
+        /** The way has been chosen, and there is something to do. */
+        val possible: Boolean get() = plan?.let { it.mode == RestoreMode.REPLACE || !it.add.isEmpty } == true
+    }
 }
 
 /** A question on top of everything. */
@@ -98,9 +117,14 @@ sealed interface Question {
         val then: () -> Unit,
     ) : Question
 
+    data class Replace(
+        val then: () -> Unit,
+    ) : Question
+
     /** Not a question, but on top of everything too. */
-    data class Licences(
-        val text: String,
+    data class Notice(
+        val title: (Strings) -> String,
+        val paragraphs: (Strings) -> List<String>,
     ) : Question
 }
 
@@ -147,6 +171,10 @@ class AppState(
     var lastReadings by mutableStateOf(emptyMap<String, Long>())
         private set
 
+    /** A restore is being written. */
+    var busy by mutableStateOf(false)
+        private set
+
     val language: Language get() = languageSetting ?: platform.systemLanguage
     val strings: Strings get() = Strings.of(language)
     val numbers: Numbers get() = Numbers(language)
@@ -158,12 +186,16 @@ class AppState(
 
     init {
         work {
-            val saved = withContext(io) { store.setting(LANGUAGE) to store.setting(THEME) }
-            languageSetting = Language.entries.find { it.name == saved.first }
-            theme = Theme.entries.find { it.name == saved.second } ?: Theme.SYSTEM
+            loadSettings()
             load()
             ready = true
         }
+    }
+
+    private suspend fun loadSettings() {
+        val saved = withContext(io) { store.setting(LANGUAGE) to store.setting(THEME) }
+        languageSetting = Language.entries.find { it.name == saved.first }
+        theme = Theme.entries.find { it.name == saved.second } ?: Theme.SYSTEM
     }
 
     private suspend fun load() {
@@ -266,6 +298,7 @@ class AppState(
             is Editor.OfJourney -> checked(open.form.check(numbers, today()))?.let(::saveJourney)
             is Editor.OfVehicle -> checked(open.form.check())?.let { vehicle -> store({ it.saved }) { save(vehicle) } }
             is Editor.OfRate -> checked(open.form.check(numbers))?.let(::saveRate)
+            is Editor.OfRestore -> restore(open)
             null -> Unit
         }
     }
@@ -349,7 +382,7 @@ class AppState(
     fun showLicences() =
         work {
             val text = withContext(io) { platform.licences() }
-            question = Question.Licences(text)
+            question = Question.Notice({ it.licences }) { text.trim().split("\n\n") }
         }
 
     fun askToDeleteAll() {
@@ -372,11 +405,93 @@ class AppState(
         work { if (platform.saveFile("$name-${period.fileName}.csv", csv)) message = { it.exported } }
     }
 
+    fun backUp() =
+        work {
+            val file = withContext(io) { backup() }
+            if (file == null) {
+                message = { it.backupImpossible }
+            } else if (platform.saveFile("${strings.backupFile}-${today()}.json", file)) {
+                message = { it.exported }
+            }
+        }
+
+    /** Null if the application could not restore the file: it would only look like a backup. */
+    private fun backup(): ByteArray? {
+        val settings = Backup.KNOWN_SETTINGS.mapValues { (name, values) -> store.setting(name)?.takeIf { it in values }.orEmpty() }
+        val backup = Backup(today(), platform.version, store.log(), settings)
+        return backup.write()?.takeIf { Backup.read(it) == Backup.Result.Good(backup) }
+    }
+
+    /** Asks for a backup, checks it and shows what is in it. */
+    fun openBackup() =
+        work {
+            val result =
+                try {
+                    val file = platform.openFile(FileType.BACKUP, Backup.MAX_BYTES) ?: return@work
+                    withContext(io) { Backup.read(file) }
+                } catch (_: FileTooLargeException) {
+                    Backup.Result.Bad(Backup.Problem.TOO_LARGE)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    message = { it.unreadable }
+                    return@work
+                }
+            when (result) {
+                is Backup.Result.Good -> edit(withContext(io) { preview(result.backup, store.log()) })
+                is Backup.Result.Bad ->
+                    question =
+                        Question.Notice({ it.cannotRestore }) { s ->
+                            listOf(s.backupProblem(result.problem)) + result.faults.map { "${it.where}: ${s.backupFault(it.reason)}" }
+                        }
+            }
+        }
+
+    private fun preview(
+        backup: Backup,
+        log: Log,
+    ) = Editor.OfRestore(
+        backup,
+        Summary(backup.log),
+        Summary(log),
+        RestoreMode.entries.associateWith { planRestore(log, backup.log, it) },
+        if (log.isEmpty) RestoreMode.REPLACE else null,
+    )
+
+    fun choose(mode: RestoreMode) {
+        val open = editor as? Editor.OfRestore ?: return
+        // Choosing is not typing: leaving the preview loses nothing.
+        opened = open.copy(mode = mode)
+        editor = opened
+    }
+
+    /** Asks once more before the log on the device is deleted. */
+    private fun restore(open: Editor.OfRestore) {
+        val plan = open.plan ?: return
+        val write = {
+            busy = true
+            work {
+                try {
+                    // Merging changes nothing that is on the device, so its settings stay too.
+                    val settings = if (plan.mode == RestoreMode.REPLACE) open.backup.settings else emptyMap()
+                    withContext(io) { store.restore(plan, settings) }
+                    closeEditor()
+                    message = { it.restored }
+                    loadSettings()
+                    load()
+                } finally {
+                    busy = false
+                }
+            }
+        }
+        if (plan.mode == RestoreMode.REPLACE && !plan.before.isEmpty) question = Question.Replace(write) else write()
+    }
+
     fun title(period: Period): String =
         if (period.wholeYear) "${period.first.year}" else "${strings.months[period.first.month.number - 1]} ${period.first.year}"
 
     private companion object {
-        const val LANGUAGE = "language"
-        const val THEME = "theme"
+        const val LANGUAGE = Backup.LANGUAGE
+        const val THEME = Backup.THEME
     }
 }

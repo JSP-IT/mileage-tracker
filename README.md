@@ -25,6 +25,8 @@ By JSP-IT Solutions.
 - **Compensation rates** with the days they are in force, for all vehicles or for one. A new rate does not change old
   journeys, and you are told if an edit would.
 - **Totals** of a month or a year, business and private apart, and their **export as CSV** for a spreadsheet.
+- **A backup file** that can be restored on a phone or a computer, after a look at what it has and a choice between
+  replacing the log and adding what is missing.
 - **Deleting** a journey, or everything at once.
 - **Light and dark** theme, and an interface that fits both a phone and a computer.
 
@@ -96,16 +98,17 @@ default and the only way to use it now.
 | Where the data is | In one file on the device; see [Your data](#your-data) |
 | Data this app owns | Vehicles, journeys with their odometer readings, and the rates per kilometre |
 | Synchronization | None |
-| Backup and restore | On a computer, copy the file. **On a phone there is no backup that can be restored.** See [Backup and recovery](#backup-and-recovery). |
+| Backup and restore | A file that you save and restore yourself, on a phone and on a computer. Nothing is backed up by itself. See [Backup and recovery](#backup-and-recovery). |
 
 ### Several devices
 
-Each device has a log of its own. Journeys that you write on a phone do not appear on a computer, and two logs cannot be
-combined. The CSV file cannot be imported.
+Each device has a log of its own. Journeys that you write on a phone do not appear on a computer by themselves. You can
+make a backup on one device and add it to the log of another by hand, but that is not synchronization: changes and
+deletions do not follow, and what differs stays as it is on the device. The CSV file cannot be imported.
 
 - Choose **one device for one vehicle**. The warnings about the odometer and about writing a journey twice only know the
   journeys of the same device.
-- To move the log from one computer to another, copy the file `mileage.db`. Do not use the same file from two
+- To move the log to another device, make a backup and restore it there. Do not use the same `mileage.db` from two
   computers at once, for example in a synchronized folder.
 - A server of your own for several devices is a possible later project, separate from this application, which would stay
   fully usable without it. It has not been decided or started.
@@ -114,9 +117,9 @@ combined. The CSV file cannot be imported.
 
 - **No network**: no effect.
 - **The suite's dashboard is away**: no effect; only the download page is there.
-- **The phone is lost or broken, or the application is removed**: the journeys on it are lost. Only the CSV files that
-  you have saved elsewhere are left.
-- **An older version opens a newer log**: it refuses and changes nothing. Install the newer version.
+- **The phone is lost or broken, or the application is removed**: the journeys on it are lost, except the ones in the
+  backups that you have saved elsewhere.
+- **An older version opens a newer log or backup**: it refuses and changes nothing. Install the newer version.
 
 ### Examples
 
@@ -136,6 +139,9 @@ it. Business Suite offers it only for download.
 The [CSV file](#csv) goes out only, for a spreadsheet or a bookkeeper. For example, CSV and Excel Toolbox opens it like
 any CSV file, but neither application has a special format for the other. The journeys belong to this application, and
 a CSV file is a copy: changes in it do not come back.
+
+A [one-time transfer to Travel Expenses](docs/data-formats.md#planned-travel-expenses) is planned for later. That
+application does not exist yet, and nothing of the transfer has been made.
 
 How the applications of the suite work together:
 [app connections](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/app-connections.md).
@@ -175,21 +181,35 @@ how the data is protected.
 
 ### Backup and recovery
 
-| | Computer | Android phone |
-| --- | --- | --- |
-| **Backup** | Close the application and copy `mileage.db` | None that can be restored. Export the CSV of each month and keep it elsewhere. |
-| **Restore** | Close the application and put the file back | Not possible: the CSV cannot be imported |
-| **Cloud backup** | Only if you back up the folder yourself | Turned off, so that journeys do not go to a cloud |
-| **New device** | Copy the file | Android can copy the data straight from the old phone when you set up the new one. This has not been tested, so export the CSV first, and check the journeys before you empty the old phone. |
-| **Lost or broken device** | Restore your copy | The journeys are lost; the CSV files that you saved are left |
+*Settings → Make a backup* saves one file with all vehicles, journeys and rates, and the language and the theme. The same
+file works on Android, Windows, macOS and Linux.
 
-**On a phone, export the CSV at least once a month** and save it somewhere else than on the phone. It has every journey
-with its rate and compensation, which is what a bookkeeper needs, but it is not a backup of the application.
+*Settings → Restore a backup* first checks the whole file and shows what is in it. Nothing changes before you choose:
+
+| | |
+| --- | --- |
+| **Keep the log and add what is missing** | Nothing on the device is changed or deleted. Left out, with their numbers shown first: records that are there already, journeys that seem to be the same drive, and rates that overlap with one on the device. A vehicle with the same registration number is taken as the same. You are told if the compensation of a journey would change. |
+| **Replace the log with the backup** | Everything on the device is deleted, and the records, the language and the theme of the backup take its place. You are asked once more, and can back up the present log first. |
+
+On a device with an empty log there is nothing to choose. The restore is written all at once: if it fails, the log is as
+it was. A file with a mistake, a damaged one, or one from a later version of the application is not restored at all, and
+you are told why.
+
+| | |
+| --- | --- |
+| **How often** | At least once a month, **somewhere else than on the same device**. The application does not remind you, and nothing is backed up by itself. |
+| **Privacy** | The file is not encrypted, and tells where you have been. Keep it as safely as the log. It has no passwords or keys, because the application has none. |
+| **Cloud backup** | On Android turned off, so that journeys do not go to a cloud. On a computer, only if you back up the folder yourself. |
+| **New device** | Make a backup on the old one and restore it on the new one. Check the journeys before you empty the old one. |
+| **Lost or broken device** | Restore your latest backup on another one. What was written after it is lost. |
+| **Copying the file `mileage.db`** | Still works on a computer, when the application is closed. |
+
+The CSV is not a backup: it has the journeys of one period, for a spreadsheet or a bookkeeper. The format of the backup is
+in [docs/data-formats.md](docs/data-formats.md).
 
 ## Not yet
 
 - PDF reports.
-- A backup file that can be restored on a phone.
 - Using the same log on several devices, and a data connection to
   [Business Suite](https://github.com/JSP-IT/jsp-business-suite). Both would need a server, which would be a
   project of its own and has not been decided. The records have permanent identifiers and versions, so that it is
@@ -210,7 +230,7 @@ tests and the rest.
 
 | Module | What it has |
 | --- | --- |
-| `shared` | The model, rules, forms, number formats, CSV and storage. No interface. |
+| `shared` | The model, rules, forms, number formats, CSV, backups and storage. No interface. |
 | `ui` | The interface, in Compose Multiplatform. |
 | `desktopApp`, `androidApp` | What differs: the start, the file dialogs and the data folder. |
 

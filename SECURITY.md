@@ -16,6 +16,8 @@ A mileage log tells where a person has been and when.
   Windows in the user's own `%LOCALAPPDATA%`).
 - **Deleting everything** also clears the free space of the database file. Copies made by backups or by the file system
   are outside the application.
+- **Backups:** only when the person makes one. The file is not encrypted, and the application says so. A file to be
+  restored is limited in size and checked as a whole before anything is written, and the restore is one transaction.
 - **CSV:** a text that a spreadsheet would run as a formula gets an apostrophe in front.
 - **Database:** only bound parameters, and the rules that must always hold are in the database too.
 - **Repository:** gitleaks scans the full history on every change, and OSV-Scanner the libraries, next to GitHub's own
