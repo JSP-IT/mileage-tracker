@@ -55,6 +55,11 @@ By JSP-IT Solutions.
 | ![Korvaustasot ja niiden voimassaolo](docs/screenshots/fi/rates.png) | ![Matkat tummalla teemalla](docs/screenshots/fi/journeys-dark.png) |
 | **Korvaukset** | **Tumma teema** |
 
+| |
+| --- |
+| <img src="docs/screenshots/fi/restore-phone.png" alt="Varmuuskopion ja puhelimen tiedot sekä valinta, säilytetäänkö vai korvataanko päiväkirja" width="260"> |
+| **Varmuuskopion palauttaminen** |
+
 </details>
 
 ## Installation
@@ -190,6 +195,8 @@ file works on Android, Windows, macOS and Linux.
 | --- | --- |
 | **Keep the log and add what is missing** | Nothing on the device is changed or deleted. Left out, with their numbers shown first: records that are there already, journeys that seem to be the same drive, and rates that overlap with one on the device. A vehicle with the same registration number is taken as the same. You are told if the compensation of a journey would change. |
 | **Replace the log with the backup** | Everything on the device is deleted, and the records, the language and the theme of the backup take its place. You are asked once more, and can back up the present log first. |
+
+<img src="docs/screenshots/restore-phone.png" alt="What is in a backup and on the phone, and the choice between keeping the log and replacing it" width="260">
 
 On a device with an empty log there is nothing to choose. The restore is written all at once: if it fails, the log is as
 it was. A file with a mistake, a damaged one, or one from a later version of the application is not restored at all, and

@@ -137,6 +137,7 @@ interface Strings {
     fun backupFault(reason: Backup.Reason): String
 
     val inBackup: String
+    val rateCount: String
 
     fun backupMade(
         date: String,
@@ -320,6 +321,7 @@ object En : Strings {
         }
 
     override val inBackup = "In the backup"
+    override val rateCount = "Rates"
 
     override fun backupMade(
         date: String,
@@ -523,6 +525,7 @@ object Fi : Strings {
         }
 
     override val inBackup = "Varmuuskopiossa"
+    override val rateCount = "Korvaustasot"
 
     override fun backupMade(
         date: String,

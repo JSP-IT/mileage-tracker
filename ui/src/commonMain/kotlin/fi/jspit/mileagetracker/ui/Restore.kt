@@ -71,7 +71,7 @@ private fun Amounts(
     Amount(s.journeys, summary.journeys)
     if (summary.first != null && summary.last != null) Quiet("${n.date(summary.first)} – ${n.date(summary.last)}")
     Amount(s.vehicles, summary.vehicles)
-    Amount(s.rates, summary.rates)
+    Amount(s.rateCount, summary.rates)
     Text("${s.compensation}: ${n.euros(summary.cents)}")
 }
 
