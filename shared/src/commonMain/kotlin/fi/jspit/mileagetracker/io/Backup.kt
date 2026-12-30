@@ -5,11 +5,13 @@ import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Limits
 import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Odometer
+import fi.jspit.mileagetracker.domain.Project
 import fi.jspit.mileagetracker.domain.Rate
 import fi.jspit.mileagetracker.domain.Recorded
+import fi.jspit.mileagetracker.domain.Reference
+import fi.jspit.mileagetracker.domain.References
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.overlaps
-import fi.jspit.mileagetracker.text.Numbers
 import kotlinx.datetime.LocalDate
 
 /** The whole log and the settings of the interface, as one file. docs/data-formats.md describes the format. */
@@ -25,6 +27,7 @@ data class Backup(
     /** The file, or null if the log is too long for one that could be restored. */
     fun write(): ByteArray? {
         if (log.vehicles.size > MAX_VEHICLES || log.journeys.size > MAX_JOURNEYS || log.rates.size > MAX_RATES) return null
+        if (log.references.customers.size > Limits.REFERENCES || log.references.projects.size > Limits.REFERENCES) return null
         val text =
             buildString {
                 append("{\n")
@@ -35,7 +38,9 @@ data class Backup(
                 append("\"settings\":").append(settingsJson().text).append(",\n")
                 list("vehicles", log.vehicles.map(::vehicleJson)).append(",\n")
                 list("rates", log.rates.map(::rateJson)).append(",\n")
-                list("journeys", log.journeys.map(::journeyJson)).append("\n}\n")
+                list("journeys", log.journeys.map(::journeyJson)).append(",\n")
+                list("customers", log.references.customers.map { json(*named(it)) }).append(",\n")
+                list("projects", log.references.projects.map(::projectJson)).append("\n}\n")
             }
         return text.encodeToByteArray().takeIf { it.size <= MAX_BYTES }
     }
@@ -81,7 +86,24 @@ data class Backup(
             "notes" to journey.notes,
             "version" to journey.version,
             *recorded(journey.recorded),
+            *reference("customer", journey.customer?.let { json(*named(it)) }),
+            *reference("project", journey.project?.let { json(*named(it), "code" to it.code) }),
         )
+
+    private fun projectJson(project: Project) =
+        json(
+            *named(project.reference),
+            "code" to project.reference.code,
+            "customer" to project.customer?.let { json("app" to it.app, "id" to it.id) },
+        )
+
+    private fun named(reference: Reference): Array<Pair<String, Any?>> =
+        arrayOf("app" to reference.source.app, "id" to reference.source.id, "name" to reference.name)
+
+    private fun reference(
+        name: String,
+        written: JsonText?,
+    ): Array<Pair<String, Any?>> = if (written == null) emptyArray() else arrayOf(name to written)
 
     /** Few journeys have these, so the others are written without them. */
     private fun recorded(recorded: Recorded?): Array<Pair<String, Any?>> =
@@ -120,9 +142,9 @@ data class Backup(
         /**
          * Raise this when an earlier version of the application would lose something important by leaving out what it does
          * not know. The reader must go on reading every earlier version. Version 2 brought the compensation of imported
-         * journeys, which the rates of the log could otherwise change.
+         * journeys, which the rates of the log could otherwise change, and version 3 the customers and projects.
          */
-        const val VERSION = 2
+        const val VERSION = 3
 
         const val MAX_BYTES = 20_000_000
         const val MAX_JOURNEYS = 50_000
@@ -139,21 +161,9 @@ data class Backup(
         /** Reads and checks the whole file. Nothing is written anywhere. */
         fun read(file: ByteArray): Result {
             if (file.size > MAX_BYTES) return Result.Bad(Problem.TOO_LARGE)
-            val text =
-                try {
-                    file.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")
-                } catch (_: CharacterCodingException) {
-                    return Result.Bad(Problem.NOT_A_BACKUP)
-                }
-            val root =
-                try {
-                    JsonReader.read(text)
-                } catch (_: JsonException) {
-                    return Result.Bad(if (FORMAT in text) Problem.DAMAGED else Problem.NOT_A_BACKUP)
-                }
-            if (root !is Map<*, *> || root["format"] != FORMAT) return Result.Bad(Problem.NOT_A_BACKUP)
-            val version = (root["version"] as? JsonNumber)?.text?.toLongOrNull()
-            if (version != null && version > VERSION) return Result.Bad(Problem.NEWER)
+            val json = JsonFile.read(file, FORMAT)
+            val root = json.root ?: return Result.Bad(if (json.damaged) Problem.DAMAGED else Problem.NOT_A_BACKUP)
+            if (json.version != null && json.version > VERSION) return Result.Bad(Problem.NEWER)
             return BackupReader().read(root)
         }
     }
@@ -161,52 +171,53 @@ data class Backup(
 
 /** Collects every mistake, so that nothing is restored from a file that has one. */
 private class BackupReader {
-    private val faults = mutableListOf<Backup.Fault>()
-    private val unknown = mutableSetOf<String>()
-
-    private fun fault(
-        where: String,
-        reason: Backup.Reason,
-    ) {
-        if (faults.size < Backup.MAX_FAULTS) faults += Backup.Fault(where, reason)
-    }
+    private val records = JsonRecords()
 
     fun read(root: Map<*, *>): Backup.Result {
-        val file = Fields("", "", root)
+        val file = records.Fields(root)
         file.text("format", MAX_WORD)
-        file.number("version", 1L..Backup.VERSION)
+        val version = file.number("version", 1L..Backup.VERSION)
         val created = file.date("created")
         val app = file.text("app", MAX_WORD)
         val settings = file.obj("settings")?.let(::settings).orEmpty()
         val vehicles = file.records("vehicles", Backup.MAX_VEHICLES, ::vehicle)
         val rates = file.records("rates", Backup.MAX_RATES, ::rate)
         val journeys = file.records("journeys", Backup.MAX_JOURNEYS, ::journey)
+        // Before version 3 there were none.
+        val references = if (version < WITH_REFERENCES) References() else references(file)
         file.end()
 
-        unique("vehicles", vehicles.map { it.id })
-        unique("rates", rates.map { it.id })
-        unique("journeys", journeys.map { it.id })
+        records.unique("vehicles", vehicles.map { it.id })
+        records.unique("rates", rates.map { it.id })
+        records.unique("journeys", journeys.map { it.id })
         val ids = vehicles.mapTo(HashSet()) { it.id }
         rates.forEachIndexed { i, rate ->
-            if (rate.vehicleId != null && rate.vehicleId !in ids) fault("rates ${i + 1}: vehicleId", Backup.Reason.UNKNOWN_VEHICLE)
-            if (rates.subList(0, i).any { it.vehicleId == rate.vehicleId && it.overlaps(rate) }) fault("rates ${i + 1}", Backup.Reason.OVERLAP)
+            if (rate.vehicleId != null && rate.vehicleId !in ids) records.fault("rates ${i + 1}: vehicleId", Backup.Reason.UNKNOWN_VEHICLE)
+            if (rates
+                    .subList(
+                        0,
+                        i,
+                    ).any { it.vehicleId == rate.vehicleId && it.overlaps(rate) }
+            ) {
+                records.fault("rates ${i + 1}", Backup.Reason.OVERLAP)
+            }
         }
         journeys.forEachIndexed { i, journey ->
-            if (journey.vehicleId !in ids) fault("journeys ${i + 1}: vehicleId", Backup.Reason.UNKNOWN_VEHICLE)
+            if (journey.vehicleId !in ids) records.fault("journeys ${i + 1}: vehicleId", Backup.Reason.UNKNOWN_VEHICLE)
         }
-        if (faults.isNotEmpty() || created == null) return Backup.Result.Bad(Backup.Problem.INVALID, faults)
-        return Backup.Result.Good(Backup(created, app, Log(vehicles, journeys, rates), settings, unknown))
+        if (records.faults.isNotEmpty() || created == null) return Backup.Result.Bad(Backup.Problem.INVALID, records.faults)
+        return Backup.Result.Good(Backup(created, app, Log(vehicles, journeys, rates, references), settings, records.unknown))
     }
 
-    private fun unique(
-        list: String,
-        ids: List<String>,
-    ) {
-        val seen = HashSet<String>()
-        ids.forEachIndexed { i, id -> if (!seen.add(id)) fault("$list ${i + 1}: id", Backup.Reason.DUPLICATE) }
+    private fun references(file: JsonRecords.Fields): References {
+        val customers = file.records("customers", Limits.REFERENCES) { Reference(it.source(), it.text("name", Limits.REFERENCE)) }
+        val projects = file.records("projects", Limits.REFERENCES, ReferenceFile::project)
+        records.unique("customers", customers.map { it.source })
+        records.unique("projects", projects.map { it.reference.source })
+        return References(customers, projects)
     }
 
-    private fun settings(fields: Fields): Map<String, String> =
+    private fun settings(fields: JsonRecords.Fields): Map<String, String> =
         Backup.KNOWN_SETTINGS
             .mapValues { (name, values) ->
                 val value = fields.text(name, MAX_WORD, required = false).uppercase()
@@ -214,7 +225,7 @@ private class BackupReader {
                 value
             }.also { fields.end() }
 
-    private fun vehicle(fields: Fields) =
+    private fun vehicle(fields: JsonRecords.Fields) =
         Vehicle(
             id = fields.text("id", MAX_ID),
             name = fields.text("name", Limits.NAME),
@@ -223,7 +234,7 @@ private class BackupReader {
             version = fields.number("version", versions),
         )
 
-    private fun rate(fields: Fields): Rate {
+    private fun rate(fields: JsonRecords.Fields): Rate {
         val from = fields.date("from")
         val until = fields.date("until", required = false)
         if (from != null && until != null && until < from) fields.fault("until", Backup.Reason.INVALID)
@@ -237,7 +248,7 @@ private class BackupReader {
         )
     }
 
-    private fun journey(fields: Fields): Journey {
+    private fun journey(fields: JsonRecords.Fields): Journey {
         val kind = Kind.entries.find { it.name.lowercase() == fields.text("kind", MAX_WORD) }
         if (kind == null) fields.fault("kind", Backup.Reason.INVALID)
         val start = fields.numberOrNull("odometerStart", 0..Limits.ODOMETER)
@@ -248,6 +259,8 @@ private class BackupReader {
         val perKm = fields.numberOrNull("recordedPerKmTenThousandths", 1..Limits.PER_KM)
         if (cents != null && kind == Kind.PRIVATE) fields.fault("recordedCents", Backup.Reason.INVALID)
         if (cents == null && perKm != null) fields.fault("recordedCents", Backup.Reason.MISSING)
+        val customer = reference(fields, "customer", kind)
+        val project = reference(fields, "project", kind)
         return Journey(
             id = fields.text("id", MAX_ID),
             vehicleId = fields.text("vehicleId", MAX_ID),
@@ -261,127 +274,30 @@ private class BackupReader {
             notes = fields.text("notes", Limits.NOTES, required = false),
             version = fields.number("version", versions),
             recorded = cents?.let { Recorded(it, perKm) },
+            customer = customer,
+            project = project,
         )
     }
 
-    /** The fields of one object. The ones that nobody asks for are unknown. */
-    private inner class Fields(
-        private val where: String,
-        private val kind: String,
-        private val values: Map<*, *>,
-    ) {
-        private val asked = HashSet<String>()
-
-        private fun get(name: String): Any? {
-            asked += name
-            return values[name]
-        }
-
-        fun fault(
-            name: String,
-            reason: Backup.Reason,
-        ) = this@BackupReader.fault(if (where.isEmpty()) name else "$where: $name", reason)
-
-        fun text(
-            name: String,
-            max: Int,
-            required: Boolean = true,
-        ): String {
-            val value = get(name)
-            val reason =
-                when {
-                    value == null -> Backup.Reason.MISSING.takeIf { required }
-                    value !is String || value.length > max || !storable(value) -> Backup.Reason.INVALID
-                    required && value.isBlank() -> Backup.Reason.MISSING
-                    else -> null
-                }
-            if (reason != null) fault(name, reason)
-            return value as? String ?: ""
-        }
-
-        fun numberOrNull(
-            name: String,
-            range: LongRange,
-        ): Long? {
-            val value = get(name) ?: return null
-            val number = (value as? JsonNumber)?.text?.toLongOrNull()
-            if (number == null || number !in range) fault(name, Backup.Reason.INVALID)
-            return number
-        }
-
-        fun number(
-            name: String,
-            range: LongRange,
-        ): Long {
-            if (get(name) == null) fault(name, Backup.Reason.MISSING)
-            return numberOrNull(name, range) ?: 0
-        }
-
-        fun date(
-            name: String,
-            required: Boolean = true,
-        ): LocalDate? {
-            val value = get(name)
-            if (value == null) {
-                if (required) fault(name, Backup.Reason.MISSING)
-                return null
-            }
-            val date = (value as? String)?.let(Numbers::isoDate)
-            if (date == null) fault(name, Backup.Reason.INVALID)
-            return date
-        }
-
-        fun flag(name: String): Boolean {
-            val value = get(name)
-            if (value !is Boolean) fault(name, if (value == null) Backup.Reason.MISSING else Backup.Reason.INVALID)
-            return value == true
-        }
-
-        fun obj(name: String): Fields? {
-            val value = get(name) ?: return null
-            if (value is Map<*, *>) return Fields(name, name, value)
-            fault(name, Backup.Reason.INVALID)
-            return null
-        }
-
-        fun <T> records(
-            name: String,
-            max: Int,
-            read: (Fields) -> T,
-        ): List<T> {
-            val list = get(name)
-            if (list !is List<*> || list.size > max) {
-                fault(name, if (list == null) Backup.Reason.MISSING else Backup.Reason.INVALID)
-                return emptyList()
-            }
-            return list.mapIndexedNotNull { i, value ->
-                if (value is Map<*, *>) {
-                    val fields = Fields("$name ${i + 1}", name, value)
-                    read(fields).also { fields.end() }
-                } else {
-                    fault("$name ${i + 1}", Backup.Reason.INVALID)
-                    null
-                }
-            }
-        }
-
-        /** After every field of the object has been read. */
-        fun end() {
-            for (name in values.keys) {
-                if (name !in asked && unknown.size < Backup.MAX_FAULTS) unknown += (if (kind.isEmpty()) "$name" else "$kind.$name").take(MAX_WORD)
-            }
-        }
+    /** The customer or the project of a business journey. Only a project can have a code. */
+    private fun reference(
+        fields: JsonRecords.Fields,
+        name: String,
+        kind: Kind?,
+    ): Reference? {
+        val reference = fields.obj(name) ?: return null
+        if (kind == Kind.PRIVATE) fields.fault(name, Backup.Reason.INVALID)
+        val code = if (name == "project") reference.text("code", Limits.CODE, required = false) else ""
+        return Reference(reference.source(), reference.text("name", Limits.REFERENCE), code).also { reference.end() }
     }
 
     private companion object {
+        const val WITH_REFERENCES = 3
         const val MAX_ID = 100
-        const val MAX_WORD = 60
+        const val MAX_WORD = JsonRecords.MAX_WORD
         val versions = 1L..1_000_000_000L
 
         /** In the place of a date that is wrong. The file is refused then, so it is never saved. */
         val nowhen = LocalDate(1990, 1, 1)
-
-        /** SQLite ends a text at the character zero, and half of a surrogate pair cannot be written as UTF-8. */
-        fun storable(text: String) = '\u0000' !in text && text.encodeToByteArray().decodeToString() == text
     }
 }

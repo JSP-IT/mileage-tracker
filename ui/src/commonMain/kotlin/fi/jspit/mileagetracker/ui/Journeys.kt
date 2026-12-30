@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import fi.jspit.mileagetracker.domain.Field
+import fi.jspit.mileagetracker.domain.Journey
 import fi.jspit.mileagetracker.domain.JourneyForm
 import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Report
@@ -119,7 +120,15 @@ private fun JourneyCard(
                 journey.kind == Kind.BUSINESS -> Text(s.withoutRate, color = MaterialTheme.colorScheme.error)
             }
         }
+        ReferencesOf(journey)
     }
+}
+
+/** The customer and the project of a journey, if it has them. */
+@Composable
+internal fun ReferencesOf(journey: Journey) {
+    val names = listOfNotNull(journey.customer?.title, journey.project?.title)
+    if (names.isNotEmpty()) Quiet(names.joinToString(" · "))
 }
 
 @Composable
@@ -146,6 +155,7 @@ fun JourneyEditor(
         })
         Choice(null, listOf(Kind.BUSINESS to s.business, Kind.PRIVATE to s.private), form.kind) { change(form.copy(kind = it), Field.PURPOSE) }
         state.FormField(Field.PURPOSE, s.purpose, form.purpose) { change(form.copy(purpose = it), Field.PURPOSE) }
+        if (form.kind == Kind.BUSINESS) ReferenceFields(state, form) { change(it) }
         val choices = state.vehicles.filter { !it.archived || it.id == form.vehicleId }
         Choice(s.vehicle, choices.map { it.id to it.name }, form.vehicleId) { change(form.copy(vehicleId = it), Field.VEHICLE) }
         val readings = arrayOf(Field.ODOMETER_START, Field.ODOMETER_END, Field.DISTANCE)

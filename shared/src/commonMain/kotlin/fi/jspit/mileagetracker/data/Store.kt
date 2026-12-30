@@ -8,10 +8,14 @@ import fi.jspit.mileagetracker.domain.Journey
 import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Odometer
+import fi.jspit.mileagetracker.domain.Project
 import fi.jspit.mileagetracker.domain.Rate
 import fi.jspit.mileagetracker.domain.Recorded
+import fi.jspit.mileagetracker.domain.Reference
+import fi.jspit.mileagetracker.domain.References
 import fi.jspit.mileagetracker.domain.RestoreMode
 import fi.jspit.mileagetracker.domain.RestorePlan
+import fi.jspit.mileagetracker.domain.SourceId
 import fi.jspit.mileagetracker.domain.UNSAVED
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.overlaps
@@ -38,7 +42,15 @@ class Store private constructor(
         private const val INSERT_RATE = "INSERT INTO rates (vehicle_id, valid_from, valid_until, per_km, version, id) VALUES (?, ?, ?, ?, ?, ?)"
         private const val INSERT_JOURNEY =
             "INSERT INTO journeys (vehicle_id, date, origin, destination, purpose, kind, meters, odometer_start, " +
-                "odometer_end, notes, recorded_cents, recorded_per_km, version, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                "odometer_end, notes, recorded_cents, recorded_per_km, customer_app, customer_id, customer_name, project_app, project_id, " +
+                "project_code, project_name, version, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+
+        // The ones that are there already get the new name.
+        private const val PUT_CUSTOMER =
+            "INSERT INTO customers (app, id, name) VALUES (?, ?, ?) ON CONFLICT (app, id) DO UPDATE SET name = excluded.name"
+        private const val PUT_PROJECT =
+            "INSERT INTO projects (app, id, code, name, customer_app, customer_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (app, id) DO UPDATE " +
+                "SET code = excluded.code, name = excluded.name, customer_app = excluded.customer_app, customer_id = excluded.customer_id"
 
         fun open(
             driver: SQLiteDriver,
@@ -98,7 +110,8 @@ class Store private constructor(
 
     private val journeyColumns =
         "SELECT id, vehicle_id, date, origin, destination, purpose, kind, meters, odometer_start, odometer_end, notes, version, " +
-            "recorded_cents, recorded_per_km FROM journeys"
+            "recorded_cents, recorded_per_km, customer_app, customer_id, customer_name, project_app, project_id, project_name, project_code " +
+            "FROM journeys"
     private val oldestFirst = "ORDER BY date, odometer_start, rowid"
 
     /** The journeys of a period, both days included, the oldest first. */
@@ -118,7 +131,8 @@ class Store private constructor(
             insert = INSERT_JOURNEY,
             update =
                 "UPDATE journeys SET vehicle_id = ?, date = ?, origin = ?, destination = ?, purpose = ?, kind = ?, meters = ?, odometer_start = ?, " +
-                    "odometer_end = ?, notes = ?, recorded_cents = ?, recorded_per_km = ?, version = ? WHERE id = ? AND version = ?",
+                    "odometer_end = ?, notes = ?, recorded_cents = ?, recorded_per_km = ?, customer_app = ?, customer_id = ?, customer_name = ?, " +
+                    "project_app = ?, project_id = ?, project_code = ?, project_name = ?, version = ? WHERE id = ? AND version = ?",
             values = values(journey),
             find = { query("$journeyColumns WHERE id = ?", journey.id, read = ::journey).firstOrNull() },
             versioned = { journey.copy(version = it) },
@@ -140,7 +154,12 @@ class Store private constructor(
             notes = row.getText(10),
             version = row.getLong(11),
             recorded = if (row.isNull(12)) null else Recorded(row.getLong(12), if (row.isNull(13)) null else row.getLong(13)),
+            customer = row.source(14)?.let { Reference(it, row.getText(16)) },
+            project = row.source(17)?.let { Reference(it, row.getText(19), row.getText(20)) },
         )
+
+    /** Null for a journey or a project that has none. */
+    private fun SQLiteStatement.source(at: Int) = if (isNull(at)) null else SourceId(getText(at), getText(at + 1))
 
     // Rates
 
@@ -182,6 +201,33 @@ class Store private constructor(
 
     fun deleteRate(id: String) = run("DELETE FROM rates WHERE id = ?", id)
 
+    // Customers and projects
+
+    fun references(): References =
+        References(
+            query("SELECT app, id, name FROM customers ORDER BY name COLLATE NOCASE, app, id") { Reference(it.source(0)!!, it.getText(2)) },
+            query("SELECT app, id, name, code, customer_app, customer_id FROM projects ORDER BY code COLLATE NOCASE, name COLLATE NOCASE, app, id") {
+                Project(Reference(it.source(0)!!, it.getText(2), it.getText(3)), it.source(4))
+            },
+        )
+
+    /** Adds what is not in the list, and changes the names of what is. Nothing is removed, and the journeys stay as they are. */
+    fun save(references: References) = transaction { put(references) }
+
+    private fun put(references: References) {
+        for ((source, name) in references.customers) run(PUT_CUSTOMER, source.app, source.id, name)
+        for ((reference, customer) in references.projects) {
+            run(PUT_PROJECT, reference.source.app, reference.source.id, reference.code, reference.name, customer?.app, customer?.id)
+        }
+    }
+
+    /** The journeys keep what they were recorded with. */
+    fun deleteReferences() =
+        transaction {
+            run("DELETE FROM projects")
+            run("DELETE FROM customers")
+        }
+
     // Settings
 
     fun setting(key: String): String? = query("SELECT value FROM settings WHERE key = ?", key) { it.getText(0) }.firstOrNull()
@@ -193,7 +239,7 @@ class Store private constructor(
 
     // The whole log
 
-    fun log(): Log = Log(vehicles(), journeys(), rates())
+    fun log(): Log = Log(vehicles(), journeys(), rates(), references())
 
     /**
      * Writes a plan and the settings of a backup, or an import, all or nothing. The records keep their identifiers and versions. If
@@ -208,11 +254,12 @@ class Store private constructor(
         for (vehicle in plan.add.vehicles) run(INSERT_VEHICLE, *values(vehicle).toTypedArray(), vehicle.version, vehicle.id)
         for (rate in plan.add.rates) run(INSERT_RATE, *values(rate).toTypedArray(), rate.version, rate.id)
         for (journey in plan.add.journeys) run(INSERT_JOURNEY, *values(journey).toTypedArray(), journey.version, journey.id)
+        put(plan.add.references)
         settings.forEach(::setSetting)
         check(log().hasTheSameAs(plan.after)) { "The log is not what was restored" }
     }
 
-    private fun deleteLog() = listOf("journeys", "rates", "vehicles").forEach { run("DELETE FROM $it") }
+    private fun deleteLog() = listOf("journeys", "rates", "vehicles", "projects", "customers").forEach { run("DELETE FROM $it") }
 
     /** Deletes the whole log, also from the free space of the file. The settings of the interface stay. */
     fun deleteAll() {
@@ -242,6 +289,13 @@ class Store private constructor(
             journey.notes,
             journey.recorded?.cents,
             journey.recorded?.perKm,
+            journey.customer?.source?.app,
+            journey.customer?.source?.id,
+            journey.customer?.name,
+            journey.project?.source?.app,
+            journey.project?.source?.id,
+            journey.project?.code,
+            journey.project?.name,
         )
 
     /**

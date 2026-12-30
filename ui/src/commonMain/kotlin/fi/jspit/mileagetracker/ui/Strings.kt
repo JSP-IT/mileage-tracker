@@ -4,6 +4,7 @@ import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.domain.Problem
 import fi.jspit.mileagetracker.io.Backup
 import fi.jspit.mileagetracker.io.CsvTable
+import fi.jspit.mileagetracker.io.ReferenceFile
 
 /** Every text of the interface. A text that lacks a language does not compile. */
 interface Strings {
@@ -235,6 +236,42 @@ interface Strings {
 
     fun problem(problem: Problem): String
 
+    val customer: String
+    val project: String
+    val customers: String
+    val projects: String
+    val notChosen: String
+    val search: String
+    val nothingFound: String
+    val references: String
+    val referencesHint: String
+    val importList: String
+    val removeList: String
+    val removeListQuestion: String
+    val removeListText: String
+    val inFile: String
+
+    fun listMade(
+        date: String,
+        app: String,
+    ): String
+
+    /** The name of an application of Business Suite, or its identifier if it is not one that is known here. */
+    fun suiteApp(id: String): String
+
+    val whatChanges: String
+    val newOnes: String
+    val changedOnes: String
+    val sameOnes: String
+    val listOnlyGrows: String
+    val addToList: String
+    val listChanged: String
+
+    fun listProblem(problem: ReferenceFile.Problem): String
+
+    val referencesToAdd: String
+    val withoutId: String
+
     companion object {
         fun of(language: Language): Strings = if (language == Language.FI) Fi else En
     }
@@ -351,7 +388,7 @@ object En : Strings {
     override val data = "Your data"
     override val dataHint = "Everything is only on this device. Make a backup regularly and keep it elsewhere: there is no other copy."
     override val deleteAll = "Delete everything"
-    override val deleteAllText = "All vehicles, journeys and rates are deleted for good."
+    override val deleteAllText = "All vehicles, journeys and rates, and the list of customers and projects, are deleted for good."
     override val deleted = "Deleted"
     override val about = "About"
     override val aboutText = "The application makes no connections and does not use your location."
@@ -361,7 +398,7 @@ object En : Strings {
     override val backUp = "Make a backup"
     override val restoreBackup = "Restore a backup"
     override val backupHint =
-        "The backup is a file with all vehicles, journeys and rates. It is not encrypted, so keep it in a safe place."
+        "The backup is a file with everything in the log. It is not encrypted, so keep it in a safe place."
     override val backupFile = "mileage-backup"
     override val backupImpossible = "A backup could not be made of this log. Nothing was saved."
     override val unreadable = "The file could not be read."
@@ -401,7 +438,8 @@ object En : Strings {
     override val replace = "Replace it with the backup"
     override val replaceQuestion = "Replace the whole log?"
     override val replaceText =
-        "All vehicles, journeys and rates on this device are deleted, and the ones in the backup take their place. The language and the theme change too."
+        "All vehicles, journeys and rates on this device, and its list of customers and projects, are deleted, " +
+            "and the ones in the backup take their place. The language and the theme change too."
     override val backUpFirst = "Back up this log first"
     override val mergeText = "Nothing on this device is changed or deleted."
     override val nothingToAdd = "There is nothing to add."
@@ -507,7 +545,61 @@ object En : Strings {
             Problem.TOO_MANY_CELLS -> "More cells than column names"
             Problem.COMPENSATION_DIFFERS -> "Not the distance times the rate"
             Problem.PRIVATE_COMPENSATION -> "A private journey has no compensation"
+            Problem.NOT_AN_ID -> "Not an identifier such as project-management/project:5"
+            Problem.PRIVATE_REFERENCE -> "A private journey has no customer or project"
         }
+
+    override val customer = "Customer"
+    override val project = "Project"
+    override val customers = "Customers"
+    override val projects = "Projects"
+    override val notChosen = "Not chosen"
+    override val search = "Search"
+    override val nothingFound = "Nothing was found."
+    override val references = "Customers and projects"
+    override val referencesHint =
+        "With a list from another Business Suite application, you can choose the customer and the project of a business journey. " +
+            "The list is a file. This application does not connect to the others."
+    override val importList = "Import a list"
+    override val removeList = "Remove the list"
+    override val removeListQuestion = "Remove the list of customers and projects?"
+    override val removeListText = "The journeys keep the customers and projects that they have."
+    override val inFile = "In the file"
+
+    override fun listMade(
+        date: String,
+        app: String,
+    ) = "Made on $date in $app"
+
+    override fun suiteApp(id: String) =
+        when (id) {
+            "timesheet" -> "Timesheet"
+            "customer-management" -> "Customer Management"
+            "project-management" -> "Project Management"
+            else -> id
+        }
+
+    override val whatChanges = "What changes in the list on this device"
+    override val newOnes = "New"
+    override val changedOnes = "With a new name or other details"
+    override val sameOnes = "In the list already"
+    override val listOnlyGrows = "Nothing is removed from the list, and journeys keep the names they were recorded with."
+    override val addToList = "Add to the list"
+    override val listChanged = "The list was updated"
+
+    override fun listProblem(problem: ReferenceFile.Problem) =
+        when (problem) {
+            ReferenceFile.Problem.TOO_LARGE -> "The file is too large. Export fewer customers and projects."
+            ReferenceFile.Problem.NOT_REFERENCES -> "It is not a list of customers and projects from Business Suite."
+            ReferenceFile.Problem.NEWER -> "It was made with a later version of the format. Update this application first."
+            ReferenceFile.Problem.DAMAGED -> "The file is damaged or only a part of it is left."
+            ReferenceFile.Problem.INVALID -> "There are mistakes in the file. Nothing was changed."
+            ReferenceFile.Problem.EMPTY -> "There are no customers or projects in the file."
+            ReferenceFile.Problem.LIST_FULL -> "The list would be longer than 10,000 customers or 10,000 projects. Remove the old list first."
+        }
+
+    override val referencesToAdd = "Customers and projects to add"
+    override val withoutId = "Journeys whose customer or project has no identifier in the file, imported without it"
 }
 
 object Fi : Strings {
@@ -634,7 +726,7 @@ object Fi : Strings {
     override val data = "Tietosi"
     override val dataHint = "Kaikki on vain tällä laitteella. Tee varmuuskopio säännöllisesti ja säilytä se muualla: muuta kopiota ei ole."
     override val deleteAll = "Poista kaikki"
-    override val deleteAllText = "Kaikki ajoneuvot, matkat ja korvaustasot poistetaan pysyvästi."
+    override val deleteAllText = "Kaikki ajoneuvot, matkat ja korvaustasot sekä asiakkaiden ja projektien luettelo poistetaan pysyvästi."
     override val deleted = "Poistettu"
     override val about = "Tietoja"
     override val aboutText = "Sovellus ei ota mitään yhteyksiä eikä käytä sijaintiasi."
@@ -644,7 +736,7 @@ object Fi : Strings {
     override val backUp = "Tee varmuuskopio"
     override val restoreBackup = "Palauta varmuuskopio"
     override val backupHint =
-        "Varmuuskopio on tiedosto, jossa ovat kaikki ajoneuvot, matkat ja korvaustasot. Sitä ei ole salattu, joten säilytä se turvallisessa paikassa."
+        "Varmuuskopio on tiedosto, jossa on koko päiväkirja. Sitä ei ole salattu, joten säilytä se turvallisessa paikassa."
     override val backupFile = "ajopaivakirja-varmuuskopio"
     override val backupImpossible = "Tästä päiväkirjasta ei voitu tehdä varmuuskopiota. Mitään ei tallennettu."
     override val unreadable = "Tiedostoa ei voitu lukea."
@@ -684,7 +776,8 @@ object Fi : Strings {
     override val replace = "Korvaa se varmuuskopiolla"
     override val replaceQuestion = "Korvataanko koko päiväkirja?"
     override val replaceText =
-        "Kaikki tämän laitteen ajoneuvot, matkat ja korvaustasot poistetaan, ja varmuuskopion tiedot tulevat niiden tilalle. Myös kieli ja teema vaihtuvat."
+        "Tältä laitteelta poistetaan kaikki ajoneuvot, matkat ja korvaustasot sekä asiakkaiden ja projektien luettelo, " +
+            "ja varmuuskopion tiedot tulevat niiden tilalle. Myös kieli ja teema vaihtuvat."
     override val backUpFirst = "Varmuuskopioi ensin tämä päiväkirja"
     override val mergeText = "Mitään tällä laitteella ei muuteta eikä poisteta."
     override val nothingToAdd = "Ei mitään lisättävää."
@@ -790,5 +883,59 @@ object Fi : Strings {
             Problem.TOO_MANY_CELLS -> "Enemmän soluja kuin sarakkeiden nimiä"
             Problem.COMPENSATION_DIFFERS -> "Ei ole matka kertaa korvaustaso"
             Problem.PRIVATE_COMPENSATION -> "Yksityisellä matkalla ei ole korvausta"
+            Problem.NOT_AN_ID -> "Ei ole tunniste, kuten project-management/project:5"
+            Problem.PRIVATE_REFERENCE -> "Yksityisellä matkalla ei ole asiakasta eikä projektia"
         }
+
+    override val customer = "Asiakas"
+    override val project = "Projekti"
+    override val customers = "Asiakkaita"
+    override val projects = "Projekteja"
+    override val notChosen = "Ei valittu"
+    override val search = "Hae"
+    override val nothingFound = "Mitään ei löytynyt."
+    override val references = "Asiakkaat ja projektit"
+    override val referencesHint =
+        "Kun tuot luettelon toisesta Business Suiten sovelluksesta, voit valita työmatkalle asiakkaan ja projektin. " +
+            "Luettelo on tiedosto. Tämä sovellus ei ota yhteyttä muihin."
+    override val importList = "Tuo luettelo"
+    override val removeList = "Poista luettelo"
+    override val removeListQuestion = "Poistetaanko asiakkaiden ja projektien luettelo?"
+    override val removeListText = "Matkoilla säilyvät niille valitut asiakkaat ja projektit."
+    override val inFile = "Tiedostossa"
+
+    override fun listMade(
+        date: String,
+        app: String,
+    ) = "Tehty $date, sovellus: $app"
+
+    override fun suiteApp(id: String) =
+        when (id) {
+            "timesheet" -> "Tuntikirjaus"
+            "customer-management" -> "Asiakkuudenhallinta"
+            "project-management" -> "Projektinhallinta"
+            else -> id
+        }
+
+    override val whatChanges = "Mitä tämän laitteen luettelossa muuttuu"
+    override val newOnes = "Uusia"
+    override val changedOnes = "Nimi tai muu tieto vaihtuu"
+    override val sameOnes = "Jo luettelossa"
+    override val listOnlyGrows = "Luettelosta ei poisteta mitään, ja matkoilla säilyvät nimet, joilla ne on kirjattu."
+    override val addToList = "Lisää luetteloon"
+    override val listChanged = "Luettelo päivitettiin"
+
+    override fun listProblem(problem: ReferenceFile.Problem) =
+        when (problem) {
+            ReferenceFile.Problem.TOO_LARGE -> "Tiedosto on liian suuri. Vie vähemmän asiakkaita ja projekteja."
+            ReferenceFile.Problem.NOT_REFERENCES -> "Se ei ole Business Suiten luettelo asiakkaista ja projekteista."
+            ReferenceFile.Problem.NEWER -> "Se on tehty muodon uudemmalla versiolla. Päivitä ensin tämä sovellus."
+            ReferenceFile.Problem.DAMAGED -> "Tiedosto on vioittunut tai siitä puuttuu osa."
+            ReferenceFile.Problem.INVALID -> "Tiedostossa on virheitä. Mitään ei muutettu."
+            ReferenceFile.Problem.EMPTY -> "Tiedostossa ei ole asiakkaita eikä projekteja."
+            ReferenceFile.Problem.LIST_FULL -> "Luettelossa olisi yli 10 000 asiakasta tai 10 000 projektia. Poista ensin vanha luettelo."
+        }
+
+    override val referencesToAdd = "Lisättäviä asiakkaita ja projekteja"
+    override val withoutId = "Matkoja, joiden asiakkaalla tai projektilla ei ole tiedostossa tunnistetta, tuodaan ilman sitä"
 }

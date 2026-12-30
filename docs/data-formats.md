@@ -8,7 +8,7 @@ into Mileage Tracker. Numbers are whole: metres, whole kilometres of the odomete
 ```json
 {
 "format":"jsp-it/mileage-tracker-backup",
-"version":2,
+"version":3,
 "created":"2027-02-19",
 "app":"0.2.0",
 "settings":{"language":"en","theme":"system"},
@@ -19,7 +19,13 @@ into Mileage Tracker. Numbers are whole: metres, whole kilometres of the odomete
 {"id":"91aa…","vehicleId":null,"from":"2027-01-01","until":null,"perKmTenThousandths":5500,"version":1}
 ],
 "journeys":[
-{"id":"c2d4…","vehicleId":"6f0c…","date":"2027-02-17","origin":"Office","destination":"Customer, Newport","purpose":"Visit for a quote","kind":"business","meters":41000,"odometerStart":48372,"odometerEnd":48413,"notes":"","version":1}
+{"id":"c2d4…","vehicleId":"6f0c…","date":"2027-02-17","origin":"Office","destination":"Customer, Newport","purpose":"Visit for a quote","kind":"business","meters":41000,"odometerStart":48372,"odometerEnd":48413,"notes":"","customer":{"app":"customer-management","id":"customer:12","name":"Asunto Oy Koivurinne"},"project":{"app":"project-management","id":"project:5","name":"Club room renovation","code":"P-2027-005"},"version":1}
+],
+"customers":[
+{"app":"customer-management","id":"customer:12","name":"Asunto Oy Koivurinne"}
+],
+"projects":[
+{"app":"project-management","id":"project:5","name":"Club room renovation","code":"P-2027-005","customer":{"app":"customer-management","id":"customer:12"}}
 ]
 }
 ```
@@ -27,13 +33,15 @@ into Mileage Tracker. Numbers are whole: metres, whole kilometres of the odomete
 | Field | Content |
 | --- | --- |
 | `format` | Always `jsp-it/mileage-tracker-backup` |
-| `version` | The version of the format, now 2 |
+| `version` | The version of the format, now 3 |
 | `created`, `app` | The day, and the version of the application that made the file |
 | `settings` | Optional. `language`: `fi`, `en` or empty for the device's own. `theme`: `system`, `light`, `dark` or empty |
 | `vehicles` | `name` 1–80 characters, `plate` 0–20, `archived` |
 | `rates` | `vehicleId` or null for all vehicles, `from`, `until` or null, `perKmTenThousandths` 1–1,000,000 (5500 is 0.55 €/km) |
 | `journeys` | `vehicleId`, `date`, `origin` and `destination` 1–120 characters, `purpose` 0–200 (required for `business`), `kind` `business` or `private`, `meters` 1–10,000,000, `odometerStart` and `odometerEnd` 0–9,999,999 or both null, `notes` 0–1,000 |
 | `recordedCents`, `recordedPerKmTenThousandths` | Only in imported business journeys: the compensation in cents that came from the file, 0–100,000,000, and its rate or null. Since version 2 |
+| `customer`, `project` | Only in business journeys that have one: the copy that the journey keeps of its customer and its project. `app` and `id` as in [the list](#list-of-customers-and-projects), `name` 1–200 characters, and for a project `code` 0–30. Since version 3 |
+| `customers`, `projects` | The list to choose from, as it was imported. `customer` of a project is its customer's `app` and `id`, or null. The customer need not be in the list. Since version 3 |
 | `id`, `version` of a record | The permanent identifier, 1–100 characters and unique in its list, and how many times the record has been saved |
 
 Dates are like `2027-02-17`, from the year 1990 to 2099. The compensation of other journeys is not in the file,
@@ -44,19 +52,18 @@ every compensation.
 
 The whole file is checked before anything is written, and one mistake is enough to refuse it: a missing or impossible
 value, an identifier twice, a vehicle that is not in the file, or two rates in force on the same day. The largest file is
-20 MB, with 50,000 journeys, 1,000 vehicles and 1,000 rates. The application does not write a file that it could not
+20 MB, with 50,000 journeys, 1,000 vehicles, 1,000 rates, 10,000 customers and 10,000 projects. The application does not write a file that it could not
 restore; a log longer than that must be backed up by copying `mileage.db`.
 
 ### Later versions of the format
 
 - **A later version is refused** by an application that does not know it, with the advice to update. The `version` is
   raised when an older application would lose something important by leaving out what it does not know.
-- **Earlier versions are always read.** A test has a file of version 1. Version 2 added the compensation of imported
-  journeys: without it, the rates of the log would change what had been paid.
+- **Earlier versions are always read.** Tests have files of versions 1 and 2. Version 2 added the compensation of imported
+  journeys: without it, the rates of the log would change what had been paid. Version 3 added customers and projects:
+  without them, a restored log would no longer tell whose journeys they were.
 - **Unknown fields** of a known version are left out, and the preview names them, for example `journeys.colour`. So a field
   that can be left out without harm can be added without a new version.
-- Nothing about customers or projects is in the file now. References to them would be fields of a journey, with a new
-  version of the format.
 
 ## Journeys as CSV
 
@@ -82,6 +89,11 @@ unknown columns are left out. Upper and lower case, spaces and marks in the name
 | `Rate EUR/km` | `Korvaus EUR/km` | `Euros per kilometre`, `Euroa kilometriltä` | No | 0–100, at most 4 decimals |
 | `Compensation EUR` | `Korvaus EUR` | `Compensation`, `Korvaus` | No | 0–1,000,000, at most 2 decimals. Empty or zero for private journeys |
 | `Notes` | `Muistiinpanot` | | No | At most 1,000 characters |
+| `Customer` | `Asiakas` | `Customer name`, `Asiakkaan nimi` | With an identifier | At most 200 characters |
+| `Customer ID` | `Asiakkaan tunniste` | `Asiakastunniste` | No | Such as `customer-management/customer:12` |
+| `Project code` | `Projektin koodi` | `Projektikoodi` | No | At most 30 characters |
+| `Project` | `Projekti` | `Project name`, `Projektin nimi` | With an identifier | At most 200 characters |
+| `Project ID` | `Projektin tunniste` | `Projektitunniste` | No | Such as `project-management/project:5` |
 
 **The file.** UTF-8, with or without a byte order mark. A file that is not UTF-8 is read as Windows-1252, which Excel can
 write. At most 5 MB and 10,000 journeys. The delimiter is a semicolon, a comma or a tab. A cell with the delimiter, a
@@ -99,6 +111,13 @@ as a mistake. The one who writes the file avoids this by leaving out the marks b
 to a cent. With only the rate, the compensation is counted from it. With only the compensation, it stays without a rate.
 In each case it stays as it is, whatever the rates of the log are. With neither, the rates of the log are used.
 
+**Customers and projects.** The five last columns are written only when some journey of the file has a customer or a
+project, so other files are as they were before. An identifier has the application and its identifier for the record, with
+a slash between them. The application is 1–40 of the characters `a–z`, `0–9` and `-`, and the identifier 1–80 of `A–Z`,
+`a–z`, `0–9`, `_`, `.`, `:` and `-`. A customer or a project without an identifier is left out, because a name alone does
+not tell which one it is, and the preview tells how many journeys that concerns. A private journey has neither. The
+journey keeps what the file has; the list on the device does not change.
+
 **The same journey twice** means the same vehicle with the same odometer readings, or else with the same day, distance and
 places. It is looked for in the log and in the file.
 
@@ -108,6 +127,37 @@ apostrophe away from such texts, and from no others. A program that writes files
 
 **Not in the CSV:** the rates and the days they are in force, the vehicles without journeys, the settings, and the
 permanent identifiers. For those, use a backup.
+
+## List of customers and projects
+
+*Settings → Customers and projects → Import a list* reads a file of the format `business-suite/project-references`, version
+1, which is common to the applications of Business Suite and defined in the suite's
+[integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md#customers-projects-and-invoices).
+Mileage Tracker only reads it.
+
+```json
+{
+"format":"business-suite/project-references",
+"version":1,
+"app":"project-management",
+"exportedAt":"2027-01-29T12:00:00Z",
+"customers":[
+{"app":"customer-management","id":"customer:12","name":"Asunto Oy Koivurinne"}
+],
+"projects":[
+{"app":"project-management","id":"project:5","code":"P-2027-005","name":"Club room renovation","customer":{"app":"customer-management","id":"customer:12"}}
+]
+}
+```
+
+- **Limits:** UTF-8, 2 MB (2,097,152 bytes), 5,000 customers and 5,000 projects in a file, and 10,000 of each in the list on
+  the device. Names have 1–200 characters and codes at most 30. `app` and `id` have the same characters as in the CSV.
+- **What is checked:** the whole file, before anything is written. One mistake is enough to refuse it, and so is a later
+  version. Unknown fields are left out.
+- **Importing again** changes the names, codes and customers of the records with the same `app` and `id`, adds the new ones
+  and removes none. The preview tells how many of each there are.
+- **Journeys** have a copy of the name, the code and the identifiers. A later list does not change it, and neither does
+  removing the list.
 
 ## Planned: Travel Expenses
 

@@ -21,6 +21,8 @@ enum class Problem {
     TOO_MANY_CELLS,
     COMPENSATION_DIFFERS,
     PRIVATE_COMPENSATION,
+    NOT_AN_ID,
+    PRIVATE_REFERENCE,
 }
 
 enum class Field { NAME, PLATE, VEHICLE, DATE, ORIGIN, DESTINATION, PURPOSE, DISTANCE, ODOMETER_START, ODOMETER_END, NOTES, PER_KM, FROM, UNTIL }
@@ -106,6 +108,8 @@ data class JourneyForm(
     val recorded: Recorded? = null,
     /** False when the person wants the rates of the log to give the compensation instead. */
     val keepRecorded: Boolean = true,
+    val customer: Reference? = null,
+    val project: Reference? = null,
 ) {
     constructor(journey: Journey, numbers: Numbers) : this(
         id = journey.id,
@@ -121,7 +125,25 @@ data class JourneyForm(
         notes = journey.notes,
         version = journey.version,
         recorded = journey.recorded,
+        customer = journey.customer,
+        project = journey.project,
     )
+
+    /** The customer of a project comes with it, if the list has it. */
+    fun withProject(
+        project: Project?,
+        list: References,
+    ): JourneyForm = copy(project = project?.reference, customer = list.customer(project?.customer) ?: customer)
+
+    /** A project of another customer does not stay. */
+    fun withCustomer(
+        customer: Reference?,
+        list: References,
+    ): JourneyForm {
+        val owner = list.projects.find { it.reference.source == project?.source }?.customer
+        val fits = customer == null || owner == null || owner == customer.source
+        return copy(customer = customer, project = project.takeIf { fits })
+    }
 
     /** The distance can be left empty when both readings are given. A private journey needs no purpose. */
     fun check(
@@ -144,7 +166,11 @@ data class JourneyForm(
                 if (meters != null && meters !in 1..Limits.METERS) problems[Field.DISTANCE] = Problem.OUT_OF_RANGE
             }
             val recorded = recorded.takeIf { keepRecorded && kind == Kind.BUSINESS }
-            result { Journey(id, vehicleId, day!!, origin, destination, purpose, kind, meters!!, odometer, notes, version, recorded) }
+            val customer = customer.takeIf { kind == Kind.BUSINESS }
+            val project = project.takeIf { kind == Kind.BUSINESS }
+            result {
+                Journey(id, vehicleId, day!!, origin, destination, purpose, kind, meters!!, odometer, notes, version, recorded, customer, project)
+            }
         }
 
     private fun Checks.odometer(numbers: Numbers): Odometer? {

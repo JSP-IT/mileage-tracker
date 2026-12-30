@@ -71,5 +71,44 @@ internal object Schema {
                     CHECK (recorded_per_km IS NULL OR (recorded_cents IS NOT NULL AND recorded_per_km BETWEEN 1 AND 1000000))
                 """,
             ),
+            // The customers and projects of other applications: the list to choose from, and what a journey was recorded with.
+            listOf(
+                """
+                CREATE TABLE customers (
+                    app TEXT NOT NULL CHECK (length(app) BETWEEN 1 AND 40),
+                    id TEXT NOT NULL CHECK (length(id) BETWEEN 1 AND 80),
+                    name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+                    PRIMARY KEY (app, id)
+                ) STRICT
+                """,
+                """
+                CREATE TABLE projects (
+                    app TEXT NOT NULL CHECK (length(app) BETWEEN 1 AND 40),
+                    id TEXT NOT NULL CHECK (length(id) BETWEEN 1 AND 80),
+                    code TEXT NOT NULL CHECK (length(code) <= 30),
+                    name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+                    customer_app TEXT,
+                    customer_id TEXT,
+                    PRIMARY KEY (app, id),
+                    CHECK ((customer_app IS NULL) = (customer_id IS NULL))
+                ) STRICT
+                """,
+                "ALTER TABLE journeys ADD COLUMN customer_app TEXT CHECK (customer_app IS NULL OR kind = 'BUSINESS')",
+                "ALTER TABLE journeys ADD COLUMN customer_id TEXT CHECK ((customer_id IS NULL) = (customer_app IS NULL))",
+                """
+                ALTER TABLE journeys ADD COLUMN customer_name TEXT
+                    CHECK ((customer_name IS NULL) = (customer_app IS NULL) AND coalesce(length(customer_name), 1) BETWEEN 1 AND 200)
+                """,
+                "ALTER TABLE journeys ADD COLUMN project_app TEXT CHECK (project_app IS NULL OR kind = 'BUSINESS')",
+                "ALTER TABLE journeys ADD COLUMN project_id TEXT CHECK ((project_id IS NULL) = (project_app IS NULL))",
+                """
+                ALTER TABLE journeys ADD COLUMN project_code TEXT
+                    CHECK ((project_code IS NULL) = (project_app IS NULL) AND coalesce(length(project_code), 0) <= 30)
+                """,
+                """
+                ALTER TABLE journeys ADD COLUMN project_name TEXT
+                    CHECK ((project_name IS NULL) = (project_app IS NULL) AND coalesce(length(project_name), 1) BETWEEN 1 AND 200)
+                """,
+            ),
         )
 }

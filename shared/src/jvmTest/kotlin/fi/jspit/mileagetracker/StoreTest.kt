@@ -10,6 +10,9 @@ import fi.jspit.mileagetracker.data.Schema
 import fi.jspit.mileagetracker.data.Store
 import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Recorded
+import fi.jspit.mileagetracker.domain.Reference
+import fi.jspit.mileagetracker.domain.References
+import fi.jspit.mileagetracker.domain.SourceId
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readBytes
 import kotlin.test.AfterTest
@@ -135,6 +138,8 @@ class StoreTest {
     fun theDatabaseRefusesWhatTheApplicationShouldNotSave() {
         store.save(van)
         val good = "'j', 'van', '2027-02-01', 'A', 'B', 'Visit', 'BUSINESS', 1000, 1, 2, '', 1, NULL, NULL"
+        val none = "NULL, NULL, NULL, NULL, NULL, NULL, NULL"
+        val customer = "'crm', 'customer:1', 'Name', NULL, NULL, NULL, NULL"
         val bad =
             mapOf(
                 "no such vehicle" to good.replace("'van'", "'bus'"),
@@ -149,10 +154,22 @@ class StoreTest {
                 "a business journey without a purpose" to good.replace("'Visit'", "''"),
             )
         for ((why, values) in bad) {
+            assertFailsWith<SQLiteException>(why) { sql("INSERT INTO journeys VALUES ($values, $none)") }
+            store = open()
+        }
+        val references =
+            mapOf(
+                "a customer without an identifier" to "$good, ${customer.replace("'customer:1'", "NULL")}",
+                "a customer without a name" to "$good, ${customer.replace("'Name'", "NULL")}",
+                "a customer with an empty name" to "$good, ${customer.replace("'Name'", "''")}",
+                "a project without a code or null" to "$good, NULL, NULL, NULL, 'pm', 'project:1', NULL, 'Name'",
+                "a private journey with a customer" to "${good.replace("BUSINESS", "PRIVATE")}, $customer",
+            )
+        for ((why, values) in references) {
             assertFailsWith<SQLiteException>(why) { sql("INSERT INTO journeys VALUES ($values)") }
             store = open()
         }
-        sql("INSERT INTO journeys VALUES ($good)")
+        sql("INSERT INTO journeys VALUES ($good, $customer)")
         assertEquals(1, store.journeysOf(van.id).size)
     }
 
@@ -173,6 +190,31 @@ class StoreTest {
             assertEquals(mapOf<String, Long?>("a" to 688), upgraded.log().compensations())
             assertEquals(Recorded(700, null), upgraded.save(journey.copy(recorded = Recorded(700, null))).recorded)
             assertEquals(mapOf<String, Long?>("a" to 700), upgraded.log().compensations())
+        }
+    }
+
+    /** The database before customers and projects. */
+    @Test
+    fun aDatabaseOfTheSecondVersionIsBroughtUpToDate() {
+        val old = folder.resolve("old.db").toString()
+        BundledSQLiteDriver().open(old).use { db ->
+            Schema.versions.take(2).forEach { it.forEach(db::execSQL) }
+            db.execSQL("PRAGMA user_version = 2")
+            db.execSQL("INSERT INTO vehicles VALUES ('van', 'Van', 'ABC-123', 0, 1)")
+            db.execSQL(
+                "INSERT INTO journeys VALUES ('a', 'van', '2027-02-01', 'Office', 'Customer', 'Visit', 'BUSINESS', 12500, NULL, NULL, '', 3, 700, 5600)",
+            )
+        }
+        Store.open(BundledSQLiteDriver(), old).use { upgraded ->
+            val journey = journey("a").copy(version = 3, recorded = Recorded(700, 5600))
+            assertEquals(listOf(journey), upgraded.journeys())
+            assertTrue(upgraded.references().isEmpty)
+            val customer = Reference(SourceId("customer-management", "customer:1"), "Asunto Oy Koivurinne")
+            upgraded.save(References(listOf(customer)))
+            upgraded.save(journey.copy(customer = customer))
+        }
+        Store.open(BundledSQLiteDriver(), old).use { again ->
+            assertEquals(again.references().customers.single(), again.journeys().single().customer)
         }
     }
 

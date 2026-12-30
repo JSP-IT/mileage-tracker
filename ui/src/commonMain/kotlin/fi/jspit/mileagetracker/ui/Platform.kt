@@ -29,6 +29,7 @@ enum class FileType(
 ) {
     BACKUP("json"),
     CSV("csv"),
+    REFERENCES("json"),
 }
 
 /** The chosen file is larger than what the application reads. */

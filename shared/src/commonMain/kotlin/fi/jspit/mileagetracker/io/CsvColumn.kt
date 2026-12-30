@@ -24,7 +24,15 @@ enum class CsvColumn(
     RATE("Rate EUR/km", "Korvaus EUR/km", "Euros per kilometre", "Euroa kilometriltä"),
     COMPENSATION("Compensation EUR", "Korvaus EUR", "Compensation", "Korvaus"),
     NOTES("Notes", "Muistiinpanot"),
+    CUSTOMER("Customer", "Asiakas", "Customer name", "Asiakkaan nimi"),
+    CUSTOMER_ID("Customer ID", "Asiakkaan tunniste", "Asiakastunniste"),
+    PROJECT_CODE("Project code", "Projektin koodi", "Projektikoodi"),
+    PROJECT("Project", "Projekti", "Project name", "Projektin nimi"),
+    PROJECT_ID("Project ID", "Projektin tunniste", "Projektitunniste"),
     ;
+
+    /** Exported only when a journey of the file has a customer or a project. */
+    val isReference: Boolean get() = this >= CUSTOMER
 
     fun header(language: Language): String = if (language == Language.FI) fi else en
 

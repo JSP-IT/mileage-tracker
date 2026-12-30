@@ -13,12 +13,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Journeys can be imported from a CSV file with Finnish or English column names. The application first shows what would be
   added, the rows with mistakes, the journeys that are in the log already and the vehicles that are not. A compensation in
   the file stays as it was, even if the rates of the log differ, and an imported journey shows it.
-- [docs/data-formats.md](docs/data-formats.md) describes the backup file and the CSV file.
+- A business journey can have a customer and a project. They are chosen from a list that is imported from a file, in the
+  common format of the Business Suite applications (`business-suite/project-references`, version 1). The journey keeps the
+  names it was recorded with. The list is optional, and the application still connects to nothing.
+- Customers and projects are in the backup, whose format is now version 3, and in five new columns of the CSV, which are
+  written only when they are needed. Backups and CSV files made before can still be read.
+- [docs/data-formats.md](docs/data-formats.md) describes the backup file, the CSV file and the list of customers and
+  projects.
 
 ### Changed
 
-- The database has a new version, for the compensation of imported journeys. The application updates it by itself. An
-  earlier version of the application does not open it after that.
+- The database has a new version, for the compensation of imported journeys and for customers and projects. The
+  application updates it by itself. An earlier version of the application does not open it after that.
 - In an exported CSV, a text that has an apostrophe before a formula gets another one, so that it can be read back as it was.
 
 ## [0.1.1] - 2026-12-26

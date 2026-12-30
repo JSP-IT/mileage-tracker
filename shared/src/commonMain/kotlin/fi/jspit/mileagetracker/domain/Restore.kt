@@ -5,8 +5,9 @@ data class Log(
     val vehicles: List<Vehicle> = emptyList(),
     val journeys: List<Journey> = emptyList(),
     val rates: List<Rate> = emptyList(),
+    val references: References = References(),
 ) {
-    val isEmpty: Boolean get() = vehicles.isEmpty() && journeys.isEmpty() && rates.isEmpty()
+    val isEmpty: Boolean get() = vehicles.isEmpty() && journeys.isEmpty() && rates.isEmpty() && references.isEmpty
 
     /** The compensation of every journey by its identifier, or null for one without. */
     fun compensations(): Map<String, Long?> = report(journeys, rates).rows.associate { it.journey.id to it.cents }
@@ -18,7 +19,8 @@ data class Log(
             rates.size == other.rates.size &&
             vehicles.toSet() == other.vehicles.toSet() &&
             journeys.toSet() == other.journeys.toSet() &&
-            rates.toSet() == other.rates.toSet()
+            rates.toSet() == other.rates.toSet() &&
+            references.hasTheSameAs(other.references)
 }
 
 /** What happens to the log that is on the device. The person always chooses, unless the log is empty. */
@@ -56,7 +58,12 @@ data class RestorePlan(
             if (mode == RestoreMode.REPLACE) {
                 add
             } else {
-                Log(before.vehicles + add.vehicles, before.journeys + add.journeys, before.rates + add.rates)
+                Log(
+                    before.vehicles + add.vehicles,
+                    before.journeys + add.journeys,
+                    before.rates + add.rates,
+                    before.references + add.references,
+                )
             }
 }
 
@@ -120,7 +127,16 @@ private fun planMerge(
             }
         }
 
-    val plan = RestorePlan(RestoreMode.MERGE, before, Log(vehicles, journeys, rates), same, keptOwn, duplicates, ratesLeftOut, matched.size)
+    val ownCustomers = before.references.customers.associateBy { it.source }
+    val ownProjects = before.references.projects.associateBy { it.reference.source }
+    val references =
+        References(
+            backup.references.customers.filter { !known(ownCustomers[it.source], it) },
+            backup.references.projects.filter { !known(ownProjects[it.reference.source], it) },
+        )
+
+    val add = Log(vehicles, journeys, rates, references)
+    val plan = RestorePlan(RestoreMode.MERGE, before, add, same, keptOwn, duplicates, ratesLeftOut, matched.size)
     val old = before.compensations()
     val wanted = backup.compensations()
     val new = plan.after.compensations()
