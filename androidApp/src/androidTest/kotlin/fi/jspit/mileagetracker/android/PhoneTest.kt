@@ -79,9 +79,11 @@ class PhoneTest {
         press("Settings")
         pressBelow("Make a backup")
         see("The file was saved")
+        gone("The file was saved")
         pressBelow("Delete everything")
         press("Delete")
         see("Deleted")
+        gone("Deleted")
         press("Vehicles")
         see("No vehicles yet.")
 
@@ -94,6 +96,9 @@ class PhoneTest {
         see("Truck")
         file.delete()
     }
+
+    /** A message covers the buttons at the bottom of the screen for a moment. */
+    private fun gone(text: String) = phone.waitUntilDoesNotExist(hasText(text), timeoutMillis = 10_000)
 
     private fun pressBelow(text: String) = phone.onNodeWithText(text).performScrollTo().performClick()
 
