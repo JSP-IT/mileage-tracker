@@ -9,6 +9,7 @@ import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Log
 import fi.jspit.mileagetracker.domain.Odometer
 import fi.jspit.mileagetracker.domain.Rate
+import fi.jspit.mileagetracker.domain.Recorded
 import fi.jspit.mileagetracker.domain.RestoreMode
 import fi.jspit.mileagetracker.domain.RestorePlan
 import fi.jspit.mileagetracker.domain.UNSAVED
@@ -37,7 +38,7 @@ class Store private constructor(
         private const val INSERT_RATE = "INSERT INTO rates (vehicle_id, valid_from, valid_until, per_km, version, id) VALUES (?, ?, ?, ?, ?, ?)"
         private const val INSERT_JOURNEY =
             "INSERT INTO journeys (vehicle_id, date, origin, destination, purpose, kind, meters, odometer_start, " +
-                "odometer_end, notes, version, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                "odometer_end, notes, recorded_cents, recorded_per_km, version, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 
         fun open(
             driver: SQLiteDriver,
@@ -96,7 +97,8 @@ class Store private constructor(
     // Journeys
 
     private val journeyColumns =
-        "SELECT id, vehicle_id, date, origin, destination, purpose, kind, meters, odometer_start, odometer_end, notes, version FROM journeys"
+        "SELECT id, vehicle_id, date, origin, destination, purpose, kind, meters, odometer_start, odometer_end, notes, version, " +
+            "recorded_cents, recorded_per_km FROM journeys"
     private val oldestFirst = "ORDER BY date, odometer_start, rowid"
 
     /** The journeys of a period, both days included, the oldest first. */
@@ -116,7 +118,7 @@ class Store private constructor(
             insert = INSERT_JOURNEY,
             update =
                 "UPDATE journeys SET vehicle_id = ?, date = ?, origin = ?, destination = ?, purpose = ?, kind = ?, meters = ?, odometer_start = ?, " +
-                    "odometer_end = ?, notes = ?, version = ? WHERE id = ? AND version = ?",
+                    "odometer_end = ?, notes = ?, recorded_cents = ?, recorded_per_km = ?, version = ? WHERE id = ? AND version = ?",
             values = values(journey),
             find = { query("$journeyColumns WHERE id = ?", journey.id, read = ::journey).firstOrNull() },
             versioned = { journey.copy(version = it) },
@@ -137,6 +139,7 @@ class Store private constructor(
             odometer = if (row.isNull(8)) null else Odometer(row.getLong(8), row.getLong(9)),
             notes = row.getText(10),
             version = row.getLong(11),
+            recorded = if (row.isNull(12)) null else Recorded(row.getLong(12), if (row.isNull(13)) null else row.getLong(13)),
         )
 
     // Rates
@@ -193,7 +196,7 @@ class Store private constructor(
     fun log(): Log = Log(vehicles(), journeys(), rates())
 
     /**
-     * Writes a plan and the settings of a backup, all or nothing. The records keep their identifiers and versions. If
+     * Writes a plan and the settings of a backup, or an import, all or nothing. The records keep their identifiers and versions. If
      * anything goes wrong, or if the log is not what the plan was made for, everything stays as it was.
      */
     fun restore(
@@ -237,6 +240,8 @@ class Store private constructor(
             journey.odometer?.start,
             journey.odometer?.end,
             journey.notes,
+            journey.recorded?.cents,
+            journey.recorded?.perKm,
         )
 
     /**

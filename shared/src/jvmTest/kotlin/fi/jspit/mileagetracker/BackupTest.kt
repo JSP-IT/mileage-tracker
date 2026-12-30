@@ -8,6 +8,7 @@ import fi.jspit.mileagetracker.data.Store
 import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Limits
 import fi.jspit.mileagetracker.domain.Log
+import fi.jspit.mileagetracker.domain.Recorded
 import fi.jspit.mileagetracker.domain.RestoreMode
 import fi.jspit.mileagetracker.domain.Vehicle
 import fi.jspit.mileagetracker.domain.planRestore
@@ -233,8 +234,8 @@ class BackupTest {
         assertEquals(Backup.Problem.NOT_A_BACKUP, bad("{\"format\":\"something else\",\"version\":1}").problem)
         assertEquals(Backup.Problem.DAMAGED, bad(good.dropLast(3)).problem)
         assertEquals(Backup.Problem.DAMAGED, bad(good.take(good.length / 2)).problem)
-        assertEquals(Backup.Problem.NEWER, bad(good.replaceFirst("\"version\":1", "\"version\":2")).problem)
-        assertEquals(Backup.Problem.INVALID, bad(good.replaceFirst("\"version\":1", "\"version\":\"1\"")).problem)
+        assertEquals(Backup.Problem.NEWER, bad(good.replaceFirst("\"version\":2", "\"version\":3")).problem)
+        assertEquals(Backup.Problem.INVALID, bad(good.replaceFirst("\"version\":2", "\"version\":\"2\"")).problem)
         assertEquals(Backup.Result.Bad(Backup.Problem.NOT_A_BACKUP), Backup.read(byteArrayOf(0xC3.toByte(), 0x28)))
         assertEquals(Backup.Result.Bad(Backup.Problem.TOO_LARGE), Backup.read(ByteArray(Backup.MAX_BYTES + 1)))
     }
@@ -319,6 +320,32 @@ class BackupTest {
                 listOf(rate("r", "2027-01-01").copy(version = 1)),
             )
         assertEquals(Backup(day("2027-02-19"), "0.2.0", log, mapOf("language" to "", "theme" to "DARK")), backup)
+    }
+
+    @Test
+    fun importedCompensationsAreInTheBackup() {
+        val first = installation("first")
+        first.save(van)
+        first.save(rate("r", "2020-01-01", perKm = 9000))
+        val paid = first.save(journey("paid", "2024-05-02", meters = 10_000).copy(recorded = Recorded(570, 5700)))
+        val sum = first.save(journey("sum", "2024-05-03").copy(recorded = Recorded(1, null)))
+        val file = written(first.log())
+        val clean = installation("second")
+        clean.restore(planRestore(clean.log(), read(file).log, RestoreMode.REPLACE))
+        assertEquals(listOf(paid, sum), clean.journeys())
+        assertEquals(mapOf<String, Long?>("paid" to 570, "sum" to 1), clean.log().compensations())
+
+        val merged = installation("third")
+        merged.save(van)
+        merged.save(rate("other", "2020-01-01", perKm = 1000))
+        val plan = planRestore(merged.log(), read(file).log, RestoreMode.MERGE)
+        assertEquals(2 to 0, plan.add.journeys.size to plan.differentCompensation)
+
+        val text = file.decodeToString()
+        for ((old, new) in listOf("\"recordedCents\":570," to "", "\"recordedCents\":570" to "\"recordedCents\":-1", ":5700}" to ":0}")) {
+            assertTrue(old in text, old)
+            assertEquals(Backup.Problem.INVALID, bad(text.replaceFirst(old, new)).problem)
+        }
     }
 
     @Test

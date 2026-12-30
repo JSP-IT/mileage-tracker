@@ -6,8 +6,10 @@ import androidx.sqlite.execSQL
 import fi.jspit.mileagetracker.data.ConflictException
 import fi.jspit.mileagetracker.data.NewerDatabaseException
 import fi.jspit.mileagetracker.data.RatesOverlapException
+import fi.jspit.mileagetracker.data.Schema
 import fi.jspit.mileagetracker.data.Store
 import fi.jspit.mileagetracker.domain.Kind
+import fi.jspit.mileagetracker.domain.Recorded
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.readBytes
 import kotlin.test.AfterTest
@@ -132,7 +134,7 @@ class StoreTest {
     @Test
     fun theDatabaseRefusesWhatTheApplicationShouldNotSave() {
         store.save(van)
-        val good = "'j', 'van', '2027-02-01', 'A', 'B', 'Visit', 'BUSINESS', 1000, 1, 2, '', 1"
+        val good = "'j', 'van', '2027-02-01', 'A', 'B', 'Visit', 'BUSINESS', 1000, 1, 2, '', 1, NULL, NULL"
         val bad =
             mapOf(
                 "no such vehicle" to good.replace("'van'", "'bus'"),
@@ -141,6 +143,9 @@ class StoreTest {
                 "a distance with decimals" to good.replace("1000", "1000.5"),
                 "one reading" to good.replace(", 2,", ", NULL,"),
                 "readings backwards" to good.replace(", 2,", ", 0,"),
+                "a compensation of less than nothing" to good.replace("NULL, NULL", "-1, NULL"),
+                "a rate without its compensation" to good.replace("NULL, NULL", "NULL, 5500"),
+                "a private journey with a compensation" to good.replace("NULL, NULL", "100, NULL").replace("BUSINESS", "PRIVATE"),
                 "a business journey without a purpose" to good.replace("'Visit'", "''"),
             )
         for ((why, values) in bad) {
@@ -151,6 +156,26 @@ class StoreTest {
         assertEquals(1, store.journeysOf(van.id).size)
     }
 
+    /** The database that version 0.1 of the application made. */
+    @Test
+    fun aDatabaseOfTheFirstVersionIsBroughtUpToDate() {
+        val old = folder.resolve("old.db").toString()
+        BundledSQLiteDriver().open(old).use { db ->
+            Schema.versions.first().forEach(db::execSQL)
+            db.execSQL("PRAGMA user_version = 1")
+            db.execSQL("INSERT INTO vehicles VALUES ('van', 'Van', 'ABC-123', 0, 1)")
+            db.execSQL("INSERT INTO rates VALUES ('r', NULL, '2027-01-01', NULL, 5500, 1)")
+            db.execSQL("INSERT INTO journeys VALUES ('a', 'van', '2027-02-01', 'Office', 'Customer', 'Visit', 'BUSINESS', 12500, NULL, NULL, '', 3)")
+        }
+        Store.open(BundledSQLiteDriver(), old).use { upgraded ->
+            val journey = journey("a").copy(version = 3)
+            assertEquals(listOf(journey), upgraded.journeys())
+            assertEquals(mapOf<String, Long?>("a" to 688), upgraded.log().compensations())
+            assertEquals(Recorded(700, null), upgraded.save(journey.copy(recorded = Recorded(700, null))).recorded)
+            assertEquals(mapOf<String, Long?>("a" to 700), upgraded.log().compensations())
+        }
+    }
+
     @Test
     fun aDatabaseOfALaterVersionIsLeftAlone() {
         store.close()
@@ -158,7 +183,7 @@ class StoreTest {
         val before = file.readBytes()
         assertFailsWith<NewerDatabaseException> { open() }
         assertContentEquals(before, file.readBytes())
-        BundledSQLiteDriver().open(file.toString()).use { it.execSQL("PRAGMA user_version = 1") }
+        BundledSQLiteDriver().open(file.toString()).use { it.execSQL("PRAGMA user_version = ${Schema.versions.size}") }
         store = open()
     }
 

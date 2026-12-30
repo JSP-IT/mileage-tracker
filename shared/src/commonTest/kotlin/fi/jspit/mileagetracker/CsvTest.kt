@@ -36,5 +36,8 @@ class CsvTest {
     fun formulasAreMadeHarmless() {
         for (text in listOf("=1", "+1", "-1", "@x", "\tx", " =1")) assertEquals("'$text", Csv.cell(text, ';'), text)
         assertEquals("a=1", Csv.cell("a=1", ';'))
+        // The reader takes one apostrophe away, so a text that had one before gets another.
+        assertEquals("''=1", Csv.cell("'=1", ';'))
+        for (text in listOf("=1", " =1", "'=1", "''=1", "'a'", "it's", "", "'")) assertEquals(text, Csv.unescaped(Csv.cell(text, ';')), text)
     }
 }

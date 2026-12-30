@@ -79,7 +79,31 @@ private fun pictures(
         openBackup()
         choose(RestoreMode.MERGE)
     }
+    picture("import-phone", phone) { _, platform ->
+        platform.toOpen = csv(language).encodeToByteArray()
+        openCsv()
+    }
 }
+
+/** Last year's journeys from another program. One is on a day that does not exist, and one is by a new vehicle. */
+private fun csv(language: Language) =
+    if (language == Language.FI) {
+        """
+        Pvm;Ajoneuvo;Rekisterinumero;Mistä;Minne;Tarkoitus;Matka km;Korvaus EUR
+        2.11.2026;Pakettiauto;ABC-123;Toimisto;Asiakas, Kerava;Huoltokäynti;41,5;23,66
+        9.11.2026;Pakettiauto;ABC-123;Toimisto;Työmaa, Lahti;Asennus;128;72,96
+        31.11.2026;Pakettiauto;ABC-123;Toimisto;Tukku;Tarvikkeiden haku;18;10,26
+        1.12.2026;Kuorma-auto;KLM-456;Toimisto;Asiakas, Porvoo;Laitteen toimitus;51;29,07
+        """
+    } else {
+        """
+        Date,Vehicle,Registration number,From,To,Purpose,Distance km,Compensation EUR
+        02/11/2026,Van,ABC-123,Office,"Customer, Newport",Maintenance visit,41.5,23.66
+        09/11/2026,Van,ABC-123,Office,"Site, Cardiff",Equipment installation,128,72.96
+        31/11/2026,Van,ABC-123,Office,Wholesaler,Collecting supplies,18,10.26
+        01/12/2026,Truck,KLM-456,Office,"Customer, Swindon",Delivering a machine,51,29.07
+        """
+    }.trimIndent()
 
 /** A journey whose first reading leaves out 12 kilometres. */
 private fun AppState.newVisit(language: Language) {

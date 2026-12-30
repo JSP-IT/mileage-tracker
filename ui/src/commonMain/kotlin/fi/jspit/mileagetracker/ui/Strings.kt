@@ -3,6 +3,7 @@ package fi.jspit.mileagetracker.ui
 import fi.jspit.mileagetracker.domain.Language
 import fi.jspit.mileagetracker.domain.Problem
 import fi.jspit.mileagetracker.io.Backup
+import fi.jspit.mileagetracker.io.CsvTable
 
 /** Every text of the interface. A text that lacks a language does not compile. */
 interface Strings {
@@ -167,6 +168,70 @@ interface Strings {
     val differentCompensation: String
     val restore: String
     val restored: String
+
+    val importCsv: String
+    val importHint: String
+    val chooseFile: String
+    val cannotImport: String
+
+    fun csvProblem(problem: CsvTable.Problem): String
+
+    val summary: String
+    val rowsInFile: String
+    val totalDistance: String
+    val withMistakes: String
+    val withRecorded: String
+    val withoutRecorded: String
+    val differFromOdometer: String
+    val chooseColumns: String
+    val firstOnes: String
+    val mistakes: String
+
+    fun mistakeAt(
+        line: Int,
+        what: String,
+    ): String
+
+    fun andMore(count: Int): String
+
+    val saveMistakes: String
+    val mistakesFile: String
+    val row: String
+    val column: String
+    val content: String
+    val mistake: String
+    val duplicatesFound: String
+    val leaveOut: String
+    val addAnyway: String
+    val newVehicles: String
+    val addThem: String
+    val leaveOutJourneys: String
+    val rowsWithoutVehicle: String
+    val none: String
+    val fileFormat: String
+    val delimiter: String
+    val semicolon: String
+    val comma: String
+    val tab: String
+    val decimalSeparator: String
+    val decimalComma: String
+    val decimalPoint: String
+    val columns: String
+    val columnsHint: String
+    val notInFile: String
+
+    fun importCount(count: Int): String
+
+    fun imported(count: Int): String
+
+    fun keepRecorded(amount: String): String
+
+    val countFromRates: String
+
+    fun recordedDiffers(
+        cents: String,
+        counted: String,
+    ): String
 
     fun problem(problem: Problem): String
 
@@ -353,6 +418,77 @@ object En : Strings {
     override val restore = "Restore"
     override val restored = "The backup was restored"
 
+    override val importCsv = "Import journeys from CSV"
+    override val chooseFile = "Choose a file"
+    override val importHint = "First you see what is in the file. A CSV file is not a backup."
+    override val cannotImport = "This file cannot be imported"
+
+    override fun csvProblem(problem: CsvTable.Problem) =
+        when (problem) {
+            CsvTable.Problem.TOO_LARGE -> "The file is too large. Divide it into parts."
+            CsvTable.Problem.NOT_TEXT -> "It is not a CSV file. In a spreadsheet, save it as CSV with the encoding UTF-8."
+            CsvTable.Problem.EMPTY -> "The file is empty."
+            CsvTable.Problem.TOO_MANY_ROWS -> "The file has more than 10,000 rows. Divide it into parts."
+            CsvTable.Problem.OPEN_QUOTE -> "A quotation mark in the file is not closed, so its rows cannot be told apart."
+        }
+
+    override val summary = "What would be imported"
+    override val rowsInFile = "Rows in the file"
+    override val totalDistance = "Distance in all"
+    override val withMistakes = "Rows with mistakes, left out"
+    override val withRecorded = "Compensation from the file, kept as it is"
+    override val withoutRecorded = "Business journeys without compensation in the file: the rates of this log are used"
+    override val differFromOdometer = "Journeys whose distance differs from the odometer"
+    override val chooseColumns = "Choose the columns for these first:"
+    override val firstOnes = "The first journeys"
+    override val mistakes = "Mistakes"
+
+    override fun mistakeAt(
+        line: Int,
+        what: String,
+    ) = "Line $line: $what"
+
+    override fun andMore(count: Int) = "and $count more"
+
+    override val saveMistakes = "Save the mistakes as a file"
+    override val mistakesFile = "import-mistakes"
+    override val row = "Line"
+    override val column = "Column"
+    override val content = "Content"
+    override val mistake = "Mistake"
+    override val duplicatesFound = "Journeys that seem to be in the log or in the file already"
+    override val leaveOut = "Leave them out"
+    override val addAnyway = "Import them too"
+    override val newVehicles = "Vehicles that are not in the log"
+    override val addThem = "Add them"
+    override val leaveOutJourneys = "Leave out their journeys"
+    override val rowsWithoutVehicle = "Rows without a vehicle belong to"
+    override val none = "None: leave them out"
+    override val fileFormat = "Format of the file"
+    override val delimiter = "Between the columns"
+    override val semicolon = "Semicolon ;"
+    override val comma = "Comma ,"
+    override val tab = "Tab"
+    override val decimalSeparator = "Decimals"
+    override val decimalComma = "Comma: 12,5"
+    override val decimalPoint = "Point: 12.5"
+    override val columns = "Columns"
+    override val columnsHint = "What each column of the file means. The names were recognized where possible."
+    override val notInFile = "Not in the file"
+
+    override fun importCount(count: Int) = if (count == 1) "Import 1 journey" else "Import $count journeys"
+
+    override fun imported(count: Int) = if (count == 1) "1 journey was imported" else "$count journeys were imported"
+
+    override fun keepRecorded(amount: String) = "Imported: $amount"
+
+    override val countFromRates = "Count it from the rates"
+
+    override fun recordedDiffers(
+        cents: String,
+        counted: String,
+    ) = "The imported compensation is $cents, but this distance would give $counted at the imported rate."
+
     override fun problem(problem: Problem) =
         when (problem) {
             Problem.REQUIRED -> "Fill this in"
@@ -363,6 +499,14 @@ object En : Strings {
             Problem.BEFORE_START -> "Before the start"
             Problem.BOTH_READINGS -> "Give both readings or neither"
             Problem.FUTURE -> "In the future"
+            Problem.UNKNOWN_KIND -> "Not business or private"
+            Problem.UNKNOWN_VEHICLE -> "No such vehicle in the log"
+            Problem.AMBIGUOUS_VEHICLE -> "Several vehicles have this name"
+            Problem.AMBIGUOUS_NUMBER -> "Could mean two numbers. Check which mark the decimals have."
+            Problem.TOO_PRECISE -> "Too many decimals"
+            Problem.TOO_MANY_CELLS -> "More cells than column names"
+            Problem.COMPENSATION_DIFFERS -> "Not the distance times the rate"
+            Problem.PRIVATE_COMPENSATION -> "A private journey has no compensation"
         }
 }
 
@@ -557,6 +701,77 @@ object Fi : Strings {
     override val restore = "Palauta"
     override val restored = "Varmuuskopio palautettiin"
 
+    override val importCsv = "Tuo matkoja CSV-tiedostosta"
+    override val chooseFile = "Valitse tiedosto"
+    override val importHint = "Näet ensin, mitä tiedostossa on. CSV-tiedosto ei ole varmuuskopio."
+    override val cannotImport = "Tätä tiedostoa ei voi tuoda"
+
+    override fun csvProblem(problem: CsvTable.Problem) =
+        when (problem) {
+            CsvTable.Problem.TOO_LARGE -> "Tiedosto on liian suuri. Jaa se osiin."
+            CsvTable.Problem.NOT_TEXT -> "Se ei ole CSV-tiedosto. Tallenna se taulukko-ohjelmassa CSV-muotoon merkistöllä UTF-8."
+            CsvTable.Problem.EMPTY -> "Tiedosto on tyhjä."
+            CsvTable.Problem.TOO_MANY_ROWS -> "Tiedostossa on yli 10 000 riviä. Jaa se osiin."
+            CsvTable.Problem.OPEN_QUOTE -> "Tiedoston lainausmerkki jää sulkematta, joten rivejä ei voi erottaa toisistaan."
+        }
+
+    override val summary = "Mitä tuotaisiin"
+    override val rowsInFile = "Rivejä tiedostossa"
+    override val totalDistance = "Matkaa yhteensä"
+    override val withMistakes = "Virheellisiä rivejä, jätetään pois"
+    override val withRecorded = "Korvaus tiedostosta, säilyy sellaisenaan"
+    override val withoutRecorded = "Työmatkoja, joilla ei ole korvausta tiedostossa: käytetään tämän päiväkirjan korvaustasoja"
+    override val differFromOdometer = "Matkoja, joiden pituus eroaa mittarista"
+    override val chooseColumns = "Valitse ensin sarakkeet näille:"
+    override val firstOnes = "Ensimmäiset matkat"
+    override val mistakes = "Virheet"
+
+    override fun mistakeAt(
+        line: Int,
+        what: String,
+    ) = "Rivi $line: $what"
+
+    override fun andMore(count: Int) = "ja $count muuta"
+
+    override val saveMistakes = "Tallenna virheet tiedostoon"
+    override val mistakesFile = "tuonnin-virheet"
+    override val row = "Rivi"
+    override val column = "Sarake"
+    override val content = "Sisältö"
+    override val mistake = "Virhe"
+    override val duplicatesFound = "Matkoja, jotka näyttävät olevan jo päiväkirjassa tai tiedostossa"
+    override val leaveOut = "Jätä ne pois"
+    override val addAnyway = "Tuo nekin"
+    override val newVehicles = "Ajoneuvoja, joita ei ole päiväkirjassa"
+    override val addThem = "Lisää ne"
+    override val leaveOutJourneys = "Jätä niiden matkat pois"
+    override val rowsWithoutVehicle = "Rivit ilman ajoneuvoa kuuluvat ajoneuvolle"
+    override val none = "Ei mikään: jätä ne pois"
+    override val fileFormat = "Tiedoston muoto"
+    override val delimiter = "Sarakkeiden välissä"
+    override val semicolon = "Puolipiste ;"
+    override val comma = "Pilkku ,"
+    override val tab = "Sarkain"
+    override val decimalSeparator = "Desimaalit"
+    override val decimalComma = "Pilkku: 12,5"
+    override val decimalPoint = "Piste: 12.5"
+    override val columns = "Sarakkeet"
+    override val columnsHint = "Mitä tiedoston sarakkeet tarkoittavat. Nimet tunnistettiin, jos se oli mahdollista."
+    override val notInFile = "Ei tiedostossa"
+
+    override fun importCount(count: Int) = if (count == 1) "Tuo 1 matka" else "Tuo $count matkaa"
+
+    override fun imported(count: Int) = if (count == 1) "1 matka tuotiin" else "$count matkaa tuotiin"
+
+    override fun keepRecorded(amount: String) = "Tuotu: $amount"
+
+    override val countFromRates = "Laske korvaustasoista"
+
+    override fun recordedDiffers(
+        cents: String,
+        counted: String,
+    ) = "Tuotu korvaus on $cents, mutta tästä matkasta tulisi tuodulla korvaustasolla $counted."
+
     override fun problem(problem: Problem) =
         when (problem) {
             Problem.REQUIRED -> "Täytä tämä"
@@ -567,5 +782,13 @@ object Fi : Strings {
             Problem.BEFORE_START -> "Ennen alkua"
             Problem.BOTH_READINGS -> "Anna molemmat lukemat tai ei kumpaakaan"
             Problem.FUTURE -> "Tulevaisuudessa"
+            Problem.UNKNOWN_KIND -> "Ei ole työ eikä yksityinen"
+            Problem.UNKNOWN_VEHICLE -> "Ajoneuvoa ei ole päiväkirjassa"
+            Problem.AMBIGUOUS_VEHICLE -> "Usealla ajoneuvolla on tämä nimi"
+            Problem.AMBIGUOUS_NUMBER -> "Voi tarkoittaa kahta eri lukua. Tarkista, mikä merkki desimaaleissa on."
+            Problem.TOO_PRECISE -> "Liian monta desimaalia"
+            Problem.TOO_MANY_CELLS -> "Enemmän soluja kuin sarakkeiden nimiä"
+            Problem.COMPENSATION_DIFFERS -> "Ei ole matka kertaa korvaustaso"
+            Problem.PRIVATE_COMPENSATION -> "Yksityisellä matkalla ei ole korvausta"
         }
 }

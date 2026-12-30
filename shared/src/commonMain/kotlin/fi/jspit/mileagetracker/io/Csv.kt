@@ -14,42 +14,6 @@ object Csv {
     private const val BOM = "\uFEFF"
     private const val LINE = "\r\n"
 
-    private val headers =
-        mapOf(
-            Language.EN to
-                listOf(
-                    "Date",
-                    "Vehicle",
-                    "Plate",
-                    "From",
-                    "To",
-                    "Purpose",
-                    "Type",
-                    "Distance km",
-                    "Odometer start",
-                    "Odometer end",
-                    "Rate EUR/km",
-                    "Compensation EUR",
-                    "Notes",
-                ),
-            Language.FI to
-                listOf(
-                    "Päivä",
-                    "Ajoneuvo",
-                    "Rekisteritunnus",
-                    "Mistä",
-                    "Minne",
-                    "Tarkoitus",
-                    "Laji",
-                    "Matka km",
-                    "Mittari alussa",
-                    "Mittari lopussa",
-                    "Korvaus EUR/km",
-                    "Korvaus EUR",
-                    "Muistiinpanot",
-                ),
-        )
-
     fun export(
         report: Report,
         vehicles: List<Vehicle>,
@@ -59,7 +23,7 @@ object Csv {
         val delimiter = if (language == Language.FI) ';' else ','
         val byId = vehicles.associateBy { it.id }
         val rows =
-            report.rows.map { (journey, rate, cents) ->
+            report.rows.map { (journey, perKm, cents) ->
                 val vehicle = byId[journey.vehicleId]
                 listOf(
                     journey.date.toString(),
@@ -78,15 +42,18 @@ object Csv {
                         ?.end
                         ?.toString()
                         .orEmpty(),
-                    rate?.let { numbers.format(it.perKm, Numbers.RATE_DECIMALS, Numbers.MONEY_DECIMALS, grouped = false) }.orEmpty(),
+                    perKm?.let { numbers.format(it, Numbers.RATE_DECIMALS, Numbers.MONEY_DECIMALS, grouped = false) }.orEmpty(),
                     cents?.let { numbers.format(it, Numbers.MONEY_DECIMALS, Numbers.MONEY_DECIMALS, grouped = false) }.orEmpty(),
                     journey.notes,
                 )
             }
-        return (listOf(headers.getValue(language)) + rows).joinToString("", prefix = BOM) { row ->
-            row.joinToString(delimiter.toString()) { cell(it, delimiter) } + LINE
-        }
+        return write(listOf(CsvColumn.entries.map { it.header(language) }) + rows, delimiter)
     }
+
+    internal fun write(
+        rows: List<List<String>>,
+        delimiter: Char,
+    ) = rows.joinToString("", prefix = BOM) { row -> row.joinToString(delimiter.toString()) { cell(it, delimiter) } + LINE }
 
     private fun kind(
         kind: Kind,
@@ -101,9 +68,14 @@ object Csv {
         value: String,
         delimiter: Char,
     ): String {
-        val first = value.trimStart(' ').firstOrNull()
-        val safe = if (first != null && first in "=+-@\t\r\n") "'$value" else value
+        val safe = if (isFormula(value)) "'$value" else value
         val quoted = safe.any { it == delimiter || it == '"' || it == '\n' || it == '\r' }
         return if (quoted) "\"${safe.replace("\"", "\"\"")}\"" else safe
     }
+
+    /** What [cell] was before it got the apostrophe. */
+    internal fun unescaped(value: String): String = if (value.startsWith('\'') && isFormula(value)) value.drop(1) else value
+
+    /** Also with apostrophes in front already, so that each of them comes back as it was. */
+    private fun isFormula(value: String): Boolean = value.trimStart(' ', '\'').firstOrNull()?.let { it in "=+-@\t\r\n" } == true
 }

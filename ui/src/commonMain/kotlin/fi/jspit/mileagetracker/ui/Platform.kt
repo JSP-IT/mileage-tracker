@@ -28,6 +28,7 @@ enum class FileType(
     val extension: String,
 ) {
     BACKUP("json"),
+    CSV("csv"),
 }
 
 /** The chosen file is larger than what the application reads. */

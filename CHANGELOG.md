@@ -10,7 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Backups that can be restored, on Android and on computers: one file with all vehicles, journeys and rates, and the
   language and the theme. Before restoring, the application checks the whole file, shows what is in it, and asks whether
   to replace the log or to add what is missing. If restoring fails, the log stays as it was.
-- [docs/data-formats.md](docs/data-formats.md) describes the backup file.
+- Journeys can be imported from a CSV file with Finnish or English column names. The application first shows what would be
+  added, the rows with mistakes, the journeys that are in the log already and the vehicles that are not. A compensation in
+  the file stays as it was, even if the rates of the log differ, and an imported journey shows it.
+- [docs/data-formats.md](docs/data-formats.md) describes the backup file and the CSV file.
+
+### Changed
+
+- The database has a new version, for the compensation of imported journeys. The application updates it by itself. An
+  earlier version of the application does not open it after that.
+- In an exported CSV, a text that has an apostrophe before a formula gets another one, so that it can be read back as it was.
 
 ## [0.1.1] - 2026-12-26
 

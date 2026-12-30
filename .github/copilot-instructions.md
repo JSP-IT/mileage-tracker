@@ -31,6 +31,8 @@ JDK 21 is needed, and the Android SDK for the Android application. Details: [CON
 - **Backups**: the person makes and restores them; the CSV is not one, and Android's cloud backup stays off. A restore
   checks everything first and is one transaction. Whatever the database gets must go to the backup too, and the reader
   reads every earlier version: see [docs/data-formats.md](../docs/data-formats.md).
+- **CSV**: the format is a contract with other programs, described in the same file. What the application exports it must be
+  able to import. An imported compensation never changes by itself.
 - **Rules** belong to `shared`, without interface code. Distances are whole metres and money whole cents, never floating
   point. A new rate never changes old journeys without telling.
 - **Released versions of the database** in `Schema.kt` are never changed: add the next one.

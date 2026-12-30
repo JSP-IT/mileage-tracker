@@ -23,7 +23,8 @@ fun rateFor(
 
 data class ReportRow(
     val journey: Journey,
-    val rate: Rate?,
+    /** The rate in ten-thousandths of a euro. An imported compensation can be without one. */
+    val perKm: Long?,
     val cents: Long?,
 )
 
@@ -35,7 +36,7 @@ data class Report(
     val cents: Long = rows.sumOf { it.cents ?: 0 }
 
     /** Business journeys on days without a rate. They are not in the sum of money, so the user must be told. */
-    val withoutRate: Int = rows.count { it.journey.kind == Kind.BUSINESS && it.rate == null }
+    val withoutRate: Int = rows.count { it.journey.kind == Kind.BUSINESS && it.cents == null }
 }
 
 fun report(
@@ -44,8 +45,13 @@ fun report(
 ): Report =
     Report(
         journeys.map { journey ->
-            val rate = rateFor(journey, rates)
-            ReportRow(journey, rate, rate?.let { compensation(journey.meters, it.perKm) })
+            val recorded = journey.recorded
+            if (recorded != null) {
+                ReportRow(journey, recorded.perKm, recorded.cents)
+            } else {
+                val rate = rateFor(journey, rates)
+                ReportRow(journey, rate?.perKm, rate?.let { compensation(journey.meters, it.perKm) })
+            }
         },
     )
 
@@ -60,6 +66,12 @@ sealed interface Warning {
     data class DistanceDiffers(
         val meters: Long,
         val odometerMeters: Long,
+    ) : Warning
+
+    /** The imported compensation is not what the distance and the imported rate give, so one of them has been changed. */
+    data class RecordedDiffers(
+        val cents: Long,
+        val counted: Long,
     ) : Warning
 
     /** Kilometres of the odometer that no journey explains. */
@@ -84,6 +96,10 @@ fun warnings(
     return buildList {
         val duplicate = rest.firstOrNull { sameDrive(journey, it) }
         if (duplicate != null) add(Warning.Duplicate(duplicate))
+        journey.recorded?.let { recorded ->
+            val counted = recorded.perKm?.let { compensation(journey.meters, it) }
+            if (counted != null && abs(counted - recorded.cents) > 1) add(Warning.RecordedDiffers(recorded.cents, counted))
+        }
         val odometer = journey.odometer ?: return@buildList
         if (abs(journey.meters - odometer.meters) > METERS_PER_KM) add(Warning.DistanceDiffers(journey.meters, odometer.meters))
         if (duplicate == null) addAll(odometerWarnings(journey, odometer, rest))
