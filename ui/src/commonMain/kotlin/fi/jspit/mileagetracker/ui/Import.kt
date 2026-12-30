@@ -44,7 +44,7 @@ fun ImportScreen(
     val plan = import.plan
     val options = import.options
     Column(
-        Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(listPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Heading(s.importCsv)

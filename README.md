@@ -178,7 +178,7 @@ Date,Vehicle,Plate,From,To,Purpose,Type,Distance km,Odometer start,Odometer end,
 
 ### Importing journeys
 
-*Settings → Import journeys from CSV* reads such a file, and also ones from elsewhere. Before anything is added, you see
+*Settings → Import journeys from CSV → Choose a file* reads such a file, and also ones from elsewhere. Before anything is added, you see
 what would be:
 
 - The columns are recognized by their Finnish or English names, in any order. You can choose the others yourself, and

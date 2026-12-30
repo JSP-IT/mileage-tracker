@@ -193,6 +193,7 @@ class AppTest {
             onNodeWithText("Delete").performScrollTo().performClick()
             onAllNodesWithText("Delete")[1].performClick()
             see("The vehicle has journeys, so it cannot be deleted.")
+            gone("The vehicle has journeys, so it cannot be deleted. Mark it as not in use.")
             assertEquals(2, store.vehicles().size)
 
             press("Settings")
@@ -229,6 +230,9 @@ class AppTest {
             press("Close")
             doNotSee("MIT License.")
         }
+
+    /** A message covers the buttons at the bottom of the window for a moment. */
+    private fun ComposeUiTest.gone(message: String) = waitUntilDoesNotExist(hasText(message), timeoutMillis = 10_000)
 
     private fun ComposeUiTest.pressBelow(text: String) = onNodeWithText(text).performScrollTo().performClick()
 
@@ -347,7 +351,7 @@ class AppTest {
                 ).encodeToByteArray()
             show()
             press("Settings")
-            pressBelow("Import journeys from CSV")
+            pressBelow("Choose a file")
             see("Choose the columns for these first: From")
             onNodeWithText("Import 0 journeys").assertIsNotEnabled()
             val before = store.log()
@@ -359,6 +363,7 @@ class AppTest {
             see("Line 5: Date – ”31.11.2026” – Enter a date")
             pressBelow("Save the mistakes as a file")
             assertContains(platform.files.getValue("import-mistakes-2027-02-19.csv"), "5,Date,31.11.2026,")
+            gone("The file was saved")
             onNodeWithText("Vehicles that are not in the log: 1").performScrollTo().assertIsDisplayed()
             pressBelow("Leave out their journeys")
             onNodeWithText("Import 1 journey").performScrollTo().assertIsDisplayed()

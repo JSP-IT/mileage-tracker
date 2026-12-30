@@ -60,7 +60,7 @@ restore; a log longer than that must be backed up by copying `mileage.db`.
 
 ## Journeys as CSV
 
-The application writes this file from *Journeys → Export CSV* and reads it in *Settings → Import journeys from CSV*. What it
+The application writes this file from *Journeys → Export CSV* and reads it in *Settings → Import journeys from CSV → Choose a file*. What it
 writes it can read, and every journey comes back with its compensation. Other programs can write the same format.
 
 The first row has the names of the columns, and each of the others is one journey. The order of the columns is free, and

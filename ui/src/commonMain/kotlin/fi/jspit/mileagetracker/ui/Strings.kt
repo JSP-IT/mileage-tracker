@@ -171,6 +171,7 @@ interface Strings {
 
     val importCsv: String
     val importHint: String
+    val chooseFile: String
     val cannotImport: String
 
     fun csvProblem(problem: CsvTable.Problem): String
@@ -418,6 +419,7 @@ object En : Strings {
     override val restored = "The backup was restored"
 
     override val importCsv = "Import journeys from CSV"
+    override val chooseFile = "Choose a file"
     override val importHint = "First you see what is in the file. A CSV file is not a backup."
     override val cannotImport = "This file cannot be imported"
 
@@ -700,6 +702,7 @@ object Fi : Strings {
     override val restored = "Varmuuskopio palautettiin"
 
     override val importCsv = "Tuo matkoja CSV-tiedostosta"
+    override val chooseFile = "Valitse tiedosto"
     override val importHint = "Näet ensin, mitä tiedostossa on. CSV-tiedosto ei ole varmuuskopio."
     override val cannotImport = "Tätä tiedostoa ei voi tuoda"
 

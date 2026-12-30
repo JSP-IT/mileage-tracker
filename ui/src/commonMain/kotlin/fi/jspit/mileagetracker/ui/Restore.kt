@@ -29,7 +29,7 @@ fun RestoreScreen(
     val s = state.strings
     val backup = restore.backup
     Column(
-        Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(listPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Heading(s.restoreBackup)
