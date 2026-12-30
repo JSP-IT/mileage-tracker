@@ -28,8 +28,9 @@ JDK 21 is needed, and the Android SDK for the Android application. Details: [CON
   synchronization. The permanent ids and versions of the records are for a possible later use; keep them.
 - **Integrations are optional** and never advertised before they exist. There are none now. If the app ever sends
   records, it must go one way, with the stable ids and an idempotency key.
-- **Be honest about backups**: the CSV is not a backup, and an Android phone has none. Keep the README true when this
-  changes. Android's cloud backup stays off.
+- **Backups**: the person makes and restores them; the CSV is not one, and Android's cloud backup stays off. A restore
+  checks everything first and is one transaction. Whatever the database gets must go to the backup too, and the reader
+  reads every earlier version: see [docs/data-formats.md](../docs/data-formats.md).
 - **Rules** belong to `shared`, without interface code. Distances are whole metres and money whole cents, never floating
   point. A new rate never changes old journeys without telling.
 - **Released versions of the database** in `Schema.kt` are never changed: add the next one.

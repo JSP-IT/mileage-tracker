@@ -89,7 +89,7 @@ fun App(state: AppState) {
         }
         when (val question = state.question) {
             null -> Unit
-            is Question.Licences -> LicencesDialog(state, question.text)
+            is Question.Notice -> NoticeDialog(state, question)
             else -> QuestionDialog(state, question)
         }
     }
@@ -101,6 +101,7 @@ private fun Content(state: AppState) {
         is Editor.OfJourney -> JourneyEditor(state, editor.form)
         is Editor.OfVehicle -> VehicleEditor(state, editor.form)
         is Editor.OfRate -> RateEditor(state, editor.form)
+        is Editor.OfRestore -> RestoreScreen(state, editor)
         null ->
             when (state.screen) {
                 Screen.JOURNEYS -> JourneysScreen(state)
@@ -204,7 +205,13 @@ private fun QuestionDialog(
             confirm = s.discard
             action = { state.answer(question.then) }
         }
-        is Question.Licences -> return
+        is Question.Replace -> {
+            title = s.replaceQuestion
+            text = s.replaceText
+            confirm = s.replace
+            action = { state.answer(question.then) }
+        }
+        is Question.Notice -> return
     }
     AlertDialog(
         onDismissRequest = state::dismiss,
@@ -216,20 +223,21 @@ private fun QuestionDialog(
 }
 
 @Composable
-private fun LicencesDialog(
+private fun NoticeDialog(
     state: AppState,
-    text: String,
+    notice: Question.Notice,
 ) {
-    val paragraphs = remember(text) { text.trim().split("\n\n") }
+    val s = state.strings
+    val paragraphs = remember(notice, s) { notice.paragraphs(s) }
     AlertDialog(
         onDismissRequest = state::dismiss,
-        title = { Text(state.strings.licences) },
+        title = { Text(notice.title(s)) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(paragraphs) { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { TextButton(onClick = state::dismiss) { Text(state.strings.close) } },
+        confirmButton = { TextButton(onClick = state::dismiss) { Text(s.close) } },
     )
 }
 

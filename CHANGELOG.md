@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Backups that can be restored, on Android and on computers: one file with all vehicles, journeys and rates, and the
+  language and the theme. Before restoring, the application checks the whole file, shows what is in it, and asks whether
+  to replace the log or to add what is missing. If restoring fails, the log stays as it was.
+- [docs/data-formats.md](docs/data-formats.md) describes the backup file.
+
 ## [0.1.1] - 2026-12-26
 
 ### Changed

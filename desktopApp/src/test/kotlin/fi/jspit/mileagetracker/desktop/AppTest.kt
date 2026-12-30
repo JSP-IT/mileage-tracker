@@ -3,6 +3,7 @@ package fi.jspit.mileagetracker.desktop
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -226,6 +227,109 @@ class AppTest {
             see("Mileage Tracker is open source under the MIT License.")
             press("Close")
             doNotSee("MIT License.")
+        }
+
+    private fun ComposeUiTest.pressBelow(text: String) = onNodeWithText(text).performScrollTo().performClick()
+
+    @Test
+    fun aBackupMovesTheLogToACleanInstallation() {
+        store.fillWithExamples(Language.EN)
+        store.setSetting("theme", "DARK")
+        val other = memoryStore()
+        runComposeUiTest {
+            show()
+            see("167.83 €")
+            press("Settings")
+            pressBelow("Make a backup")
+            see("The file was saved")
+        }
+        platform.toOpen = platform.files.getValue("mileage-backup-2027-02-19.json").encodeToByteArray()
+        runComposeUiTest {
+            val state = state(other, platform)
+            show(state)
+            see("Add a vehicle first.")
+            press("Settings")
+            pressBelow("Restore a backup")
+            see("Made on 19/02/2027 with version 0.1.1")
+            see("Journeys: 6")
+            see("02/02/2027 – 17/02/2027")
+            see("The log is empty.")
+            doNotSee("What to do with the log on this device?")
+            assertTrue(other.log().isEmpty, "the preview writes nothing")
+            pressBelow("Restore")
+            see("The backup was restored")
+            assertEquals(Theme.DARK, state.theme)
+            press("Journeys")
+            see("167.83 €")
+        }
+        assertEquals(store.log(), other.log())
+        other.close()
+    }
+
+    @Test
+    fun replacingALogIsChosenAndAskedAgain() =
+        runComposeUiTest {
+            store.fillWithExamples(Language.EN)
+            show()
+            press("Settings")
+            pressBelow("Make a backup")
+            platform.toOpen =
+                platform.files.values
+                    .single()
+                    .encodeToByteArray()
+            store.save(all().first().copy(purpose = "Edited later"))
+            store.save(all().last().copy(id = "later", version = 0, date = LocalDate(2027, 2, 18), odometer = null))
+            val edited = store.log()
+
+            pressBelow("Restore a backup")
+            onNodeWithText("Restore").assertIsNotEnabled()
+            pressBelow("Keep it and add what is missing")
+            see("There is nothing to add.")
+            onNodeWithText("Different on this device, kept as they are here: 1").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Restore").assertIsNotEnabled()
+
+            pressBelow("Replace it with the backup")
+            pressBelow("Restore")
+            see("Replace the whole log?")
+            onAllNodesWithText("Cancel")[1].performClick()
+            assertEquals(edited, store.log())
+            pressBelow("Restore")
+            onAllNodesWithText("Replace it with the backup")[1].performClick()
+            see("The backup was restored")
+            assertEquals(6, all().size)
+            assertFalse(all().any { it.purpose == "Edited later" })
+        }
+
+    @Test
+    fun aBadFileChangesNothingAndSaysWhy() =
+        runComposeUiTest {
+            store.fillWithExamples(Language.EN)
+            val state = state(store, platform)
+            show(state)
+            press("Settings")
+            pressBelow("Make a backup")
+            val good = platform.files.values.single()
+            val before = store.log()
+            val files =
+                mapOf(
+                    "It is not a backup of this application." to "Date,Vehicle",
+                    "The file is damaged or only a part of it is left." to good.dropLast(10),
+                    "It was made with a later version of the application." to good.replaceFirst("\"version\":1", "\"version\":99"),
+                    "journeys 1: meters: not allowed" to good.replaceFirst("\"meters\":34000", "\"meters\":-5"),
+                    "The file is too large" to "x".repeat(20_000_001),
+                )
+            for ((why, content) in files) {
+                platform.toOpen = content.encodeToByteArray()
+                pressBelow("Restore a backup")
+                see("This file cannot be restored")
+                see(why)
+                press("Close")
+            }
+            assertNull(state.editor)
+            assertEquals(before, store.log())
+            platform.toOpen = null
+            pressBelow("Restore a backup")
+            doNotSee("This file cannot be restored")
         }
 
     @Test

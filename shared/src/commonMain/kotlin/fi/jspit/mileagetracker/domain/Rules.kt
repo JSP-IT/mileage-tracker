@@ -1,5 +1,6 @@
 package fi.jspit.mileagetracker.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
 private const val RATE_METERS_PER_CENT = 100_000L
@@ -116,12 +117,35 @@ private fun odometerWarnings(
     )
 }
 
-private fun sameDrive(
+internal fun sameDrive(
     a: Journey,
     b: Journey,
 ): Boolean {
     if (a.odometer != null && b.odometer != null && a.odometer.end > a.odometer.start) return a.odometer == b.odometer
     return a.date == b.date && a.meters == b.meters && plain(a.origin) == plain(b.origin) && plain(a.destination) == plain(b.destination)
+}
+
+/** Finds the same drive in a long log without comparing every journey. */
+class Drives(
+    journeys: List<Journey> = emptyList(),
+) {
+    private val byOdometer = HashMap<Pair<String, Odometer>, Journey>()
+    private val byDay = HashMap<Triple<String, LocalDate, Long>, MutableList<Journey>>()
+
+    init {
+        journeys.forEach(::add)
+    }
+
+    fun add(journey: Journey) {
+        journey.odometer?.let { byOdometer[journey.vehicleId to it] = journey }
+        byDay.getOrPut(Triple(journey.vehicleId, journey.date, journey.meters)) { mutableListOf() } += journey
+    }
+
+    fun find(journey: Journey): Journey? {
+        val sameReadings = journey.odometer?.let { byOdometer[journey.vehicleId to it] }
+        val sameDay = byDay[Triple(journey.vehicleId, journey.date, journey.meters)].orEmpty()
+        return (listOfNotNull(sameReadings) + sameDay).firstOrNull { sameDrive(journey, it) }
+    }
 }
 
 private val spaces = Regex("\\s+")

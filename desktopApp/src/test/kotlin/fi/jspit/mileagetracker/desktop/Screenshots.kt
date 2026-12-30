@@ -2,10 +2,12 @@ package fi.jspit.mileagetracker.desktop
 
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import fi.jspit.mileagetracker.data.Store
 import fi.jspit.mileagetracker.domain.Field
 import fi.jspit.mileagetracker.domain.JourneyForm
 import fi.jspit.mileagetracker.domain.Kind
 import fi.jspit.mileagetracker.domain.Language
+import fi.jspit.mileagetracker.domain.RestoreMode
 import fi.jspit.mileagetracker.ui.App
 import fi.jspit.mileagetracker.ui.AppState
 import fi.jspit.mileagetracker.ui.Editor
@@ -41,10 +43,11 @@ private fun pictures(
     fun picture(
         name: String,
         size: Size,
-        prepare: AppState.() -> Unit,
+        prepare: AppState.(Store, TestPlatform) -> Unit,
     ) {
         val store = memoryStore().apply { fillWithExamples(language) }
-        val state = state(store, TestPlatform(language)).apply(prepare)
+        val platform = TestPlatform(language)
+        val state = state(store, platform).apply { prepare(store, platform) }
         val scene = ImageComposeScene(size.width, size.height, Density(size.density)) { App(state) }
         // The first frames are for the animations.
         for (frame in 0..9) scene.render(frame * 100_000_000L)
@@ -53,14 +56,28 @@ private fun pictures(
         scene.close()
         store.close()
     }
-    picture("journeys", window) {}
-    picture("journeys-dark", window) { choose(Theme.DARK) }
-    picture("rates", window) { open(Screen.RATES) }
-    picture("journey-phone", phone) { newVisit(language) }
-    picture("journeys-phone", phone) {}
-    picture("check-phone", phone) {
+    picture("journeys", window) { _, _ -> }
+    picture("journeys-dark", window) { _, _ -> choose(Theme.DARK) }
+    picture("rates", window) { _, _ -> open(Screen.RATES) }
+    picture("journey-phone", phone) { _, _ -> newVisit(language) }
+    picture("journeys-phone", phone) { _, _ -> }
+    picture("check-phone", phone) { _, _ ->
         newVisit(language)
         save()
+    }
+    picture("restore-phone", phone) { store, platform ->
+        backUp()
+        platform.toOpen =
+            platform.files.values
+                .single()
+                .encodeToByteArray()
+        // Two of the journeys are only in the backup.
+        store
+            .journeys()
+            .takeLast(2)
+            .forEach { store.deleteJourney(it.id) }
+        openBackup()
+        choose(RestoreMode.MERGE)
     }
 }
 
