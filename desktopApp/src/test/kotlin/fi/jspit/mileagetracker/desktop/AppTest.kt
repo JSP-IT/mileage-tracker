@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import fi.jspit.mileagetracker.data.Store
 import fi.jspit.mileagetracker.domain.Journey
 import fi.jspit.mileagetracker.domain.Language
