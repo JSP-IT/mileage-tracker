@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Journeys for invoices**: the business journeys of a month or a year that have a customer or a project can be saved as a file for
+  Invoicing, where a person chooses them for an invoice and gives the price of a kilometre. Before saving, the application tells what the
+  file has, and how many business journeys are left out because they have neither. The file does not have the vehicle, the odometer, the
+  notes, the compensation or private journeys. The format is `business-suite/customer-journeys`, version 1. The application still connects to nothing.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

@@ -64,6 +64,8 @@ private fun PeriodBar(state: AppState) {
         FilterChip(!period.wholeYear, onClick = { state.show(Period.month(dayToShow(state))) }, label = { Text(s.month) })
         FilterChip(period.wholeYear, onClick = { state.show(Period.year(period.first)) }, label = { Text(s.year) })
         OutlinedButton(onClick = state::export, enabled = state.report.rows.isNotEmpty()) { Text(s.export) }
+        // Only someone who uses customers and projects needs this.
+        if (state.hasCustomerJourneys) OutlinedButton(onClick = state::exportForInvoices) { Text(s.exportForInvoices) }
     }
 }
 
