@@ -70,6 +70,23 @@ private fun pictures(
         change(Editor.OfJourney(form.withProject(store.references().projects.first(), references)))
         message = null
     }
+    picture("invoices-phone", phone) { store, platform ->
+        platform.toOpen = projectList(language).encodeToByteArray()
+        openReferences()
+        save()
+        // The latest business journeys were made for the two customers of the list.
+        val customers = store.references().customers
+        store
+            .journeys()
+            .filter { it.kind == Kind.BUSINESS }
+            .takeLast(3)
+            .forEachIndexed { i, journey ->
+                edit(Editor.OfJourney(JourneyForm(journey, numbers).copy(customer = customers[i % customers.size])))
+                save()
+            }
+        exportForInvoices()
+        message = null
+    }
     picture("check-phone", phone) { _, _ ->
         newVisit(language)
         save()

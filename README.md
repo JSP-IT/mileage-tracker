@@ -64,9 +64,10 @@ By JSP-IT Solutions.
 | <img src="docs/screenshots/fi/restore-phone.png" alt="Varmuuskopion ja puhelimen tiedot sekä valinta, säilytetäänkö vai korvataanko päiväkirja" width="260"> | <img src="docs/screenshots/fi/import-phone.png" alt="Mitä tiedostosta tuotaisiin, ja rivi, joka jää pois, koska päivää ei ole" width="260"> |
 | **Varmuuskopion palauttaminen** | **Matkojen tuonti** |
 
-<img src="docs/screenshots/fi/project-phone.png" alt="Matkan projektin valinta tuodusta luettelosta" width="260">
-
-**Projektin valinta**
+| | |
+| --- | --- |
+| <img src="docs/screenshots/fi/project-phone.png" alt="Matkan projektin valinta tuodusta luettelosta" width="260"> | <img src="docs/screenshots/fi/invoices-phone.png" alt="Montako matkaa, asiakasta ja kilometriä laskutukseen menevässä tiedostossa olisi" width="260"> |
+| **Projektin valinta** | **Matkat laskutukseen** |
 
 </details>
 
@@ -182,6 +183,9 @@ Choosing a project also chooses its customer, if the list tells it.
 
 When the customer pays for the kilometres, choose the month in *Journeys* and then *Journeys for invoices*. The application tells how many journeys, customers and
 kilometres the file would have, and how many business journeys are left out because they have no customer and no project.
+
+<img src="docs/screenshots/invoices-phone.png" alt="How many journeys, customers and kilometres the file for invoices would have" width="260">
+
 Give the file to the one who invoices. In Invoicing, *Add journeys* reads it, shows the journeys of the invoice's customer or project, and makes them rows.
 
 - **In the file**: the day, the places, the purpose, the distance, the customer and the project of each journey, and its permanent identifier.
