@@ -80,7 +80,7 @@ Download the file for your device from the [latest release](https://github.com/J
 | --- | --- | --- |
 | Windows 10 or 11 | `…-windows-x64.zip` | Extract it and start `MileageTracker.exe` |
 | macOS, Apple Silicon | `…-macos-arm64.dmg` | Drag the application to Applications |
-| Debian, Ubuntu | `…_linux-x64.deb` | `sudo apt install ./mileage-tracker_0.2.0_linux-x64.deb` |
+| Debian, Ubuntu | `…_linux-x64.deb` | `sudo apt install ./mileage-tracker_0.3.0_linux-x64.deb` |
 | Other Linux | `…-linux-x64.tar.gz` | Extract it and start `MileageTracker/bin/MileageTracker` |
 | Android 8.0 or later | `….apk` | Open it on the phone and allow the installation |
 
@@ -174,8 +174,7 @@ Choosing a project also chooses its customer, if the list tells it.
 - **Importing again** updates names and adds new ones. It removes nothing. *Remove the list* does.
 - **A journey keeps the names it was recorded with**, whatever happens to the list or to the other application.
 - **Without a list** everything else works as before, and the fields are not shown.
-- **Which applications**: the format is meant for Project Management, Customer Management and Timesheet, whose exports are not in a
-  published version yet. The tests here read files in the format of the last two.
+- **Which applications**: Project Management, Customer Management and Timesheet (0.3.0 or later) can save the file.
 - Journeys go nowhere from here by themselves. You can save a [file for invoices](#journeys-for-invoices). The customer and the project are in the exported [CSV](#csv), with their
   identifiers. There is no list or total by project in the application.
 
