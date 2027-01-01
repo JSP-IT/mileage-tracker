@@ -1,7 +1,7 @@
 name: Security
 
 # Secret scanning over the full history, on every change and weekly, so that new rules also reach old commits. It
-# complements GitHub's own secret scanning, push protection and CodeQL.
+# complements GitHub's own secret scanning, push protection and CodeQL. Semgrep reads the Kotlin code.
 on:
   push:
     branches: [main]
@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  SEMGREP_IMAGE: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
   GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
 jobs:
@@ -34,3 +35,26 @@ jobs:
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" \
             git /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1
+
+  semgrep:
+    name: Semgrep (Kotlin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # CodeQL does not support this version of Kotlin. The scan runs here and sends nothing to semgrep.dev.
+      - name: Scan
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src "$SEMGREP_IMAGE" \
+            semgrep scan --config p/default --config p/kotlin --metrics=off --error --sarif-output=semgrep.sarif
+      - name: Show the findings in the Security tab
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
