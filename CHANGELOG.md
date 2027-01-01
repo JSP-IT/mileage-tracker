@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
 
 - Backups that can be restored, on Android and on computers: one file with all vehicles, journeys and rates, and the
