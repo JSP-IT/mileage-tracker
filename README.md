@@ -155,6 +155,11 @@ sign-in, roles or addresses for it. Business Suite offers it only for download.
 | A Business Suite application that exports `business-suite/project-references`, version 1 | [Customers and projects](#customers-and-projects) to choose from | A JSON file, imported in the settings |
 | Any program | [Journeys](#importing-journeys) | A CSV file, imported in the settings |
 
+| To | What | How |
+| --- | --- | --- |
+| Invoicing | [Journeys for invoices](#journeys-for-invoices) | A JSON file, chosen there when an invoice is made |
+| Any program | [Journeys](#csv) | A CSV file |
+
 ### Customers and projects
 
 *Settings → Customers and projects → Import a list* reads the file and shows how many customers and projects are new, how many
@@ -170,8 +175,22 @@ Choosing a project also chooses its customer, if the list tells it.
 - **Without a list** everything else works as before, and the fields are not shown.
 - **Which applications**: the format is meant for Project Management, Customer Management and Timesheet, whose exports are not in a
   published version yet. The tests here read files in the format of the last two.
-- Journeys go nowhere from here by themselves. The customer and the project are in the exported [CSV](#csv), with their
+- Journeys go nowhere from here by themselves. You can save a [file for invoices](#journeys-for-invoices). The customer and the project are in the exported [CSV](#csv), with their
   identifiers. There is no list or total by project in the application.
+
+### Journeys for invoices
+
+When the customer pays for the kilometres, choose the month in *Journeys* and then *Journeys for invoices*. The application tells how many journeys, customers and
+kilometres the file would have, and how many business journeys are left out because they have no customer and no project.
+Give the file to the one who invoices. In Invoicing, *Add journeys* reads it, shows the journeys of the invoice's customer or project, and makes them rows.
+
+- **In the file**: the day, the places, the purpose, the distance, the customer and the project of each journey, and its permanent identifier.
+- **Not in the file**: private journeys, the vehicle, the odometer, the notes, the rates and your compensation. The price for the customer is
+  another thing, and is given in Invoicing.
+- **Each journey is invoiced once.** Invoicing knows a journey by its identifier and tells on which invoice it is, also when the
+  same file or a file of a longer period is chosen again.
+- **Nothing comes back**: this application does not know what has been invoiced. If you correct a journey after that, tell the one who invoices.
+- The button is shown when there is a list of customers and projects, or a journey of the period has one.
 
 The [CSV file](#csv) goes to a spreadsheet or a bookkeeper, and journeys can be [imported](#importing-journeys) from one,
 whichever program made it. The person moves the file; no application sends it to another. The journeys belong to this

@@ -27,9 +27,9 @@ JDK 21 is needed, and the Android SDK for the Android application. Details: [CON
 - **Data**: the app owns vehicles, journeys and rates in its own SQLite file. Customers and projects belong to other apps:
   here is only an imported list to choose from, and the copy that each journey keeps. They are not edited here. No shared database and no two-way
   synchronization. The permanent ids and versions of the records are for a possible later use; keep them.
-- **Integrations are optional** and never advertised before they exist. The only one reads a file that the person moves:
-  the list of customers and projects, `business-suite/project-references`, whose format belongs to the suite's contract. If the app ever sends
-  records, it must go one way, with the stable ids and an idempotency key.
+- **Integrations are optional** and never advertised before they exist. Both are files that the person moves, and their formats belong to
+  the suite's contract: the list of customers and projects is read (`business-suite/project-references`), and the journeys for invoices are
+  written (`business-suite/customer-journeys`), one way, with the stable ids. Never put the compensation, the vehicle, the notes or private journeys in the latter.
 - **Backups**: the person makes and restores them; the CSV is not one, and Android's cloud backup stays off. A restore
   checks everything first and is one transaction. Whatever the database gets must go to the backup too, and the reader
   reads every earlier version: see [docs/data-formats.md](../docs/data-formats.md).

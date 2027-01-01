@@ -480,6 +480,40 @@ class AppTest {
         }
 
     @Test
+    fun theJourneysOfCustomersGoToInvoices() =
+        runComposeUiTest {
+            store.fillWithExamples(Language.EN)
+            val state = state(store, platform)
+            show(state)
+            // Nobody who works without customers sees the button.
+            doNotSee("Journeys for invoices")
+            platform.toOpen = projectList(Language.EN).encodeToByteArray()
+            state.openReferences()
+            press("Add to the list")
+            press("Journeys for invoices")
+            doNotSee("Save the file")
+            assertEquals("No business journey of this period has a customer or a project.", state.message?.invoke(state.strings))
+
+            press("Office – Site, Cardiff")
+            pressBelow("Project")
+            press("P-2027-011 Warehouse shelves")
+            saveForm()
+            press("Journeys for invoices")
+            see("1 journey of 1 customer, 128 km.")
+            see("4 business journeys without a customer and a project are left out.")
+            press("Cancel")
+            assertTrue(platform.files.isEmpty())
+
+            press("Journeys for invoices")
+            press("Save the file")
+            val file = platform.files.getValue("journeys-for-invoices-2027-02.json")
+            val customer = """{"app":"customer-management","id":"customer:14","name":"Northwind Facilities"}"""
+            assertContains(file, """"meters":128000,"customer":$customer""")
+            assertFalse("Cottage" in file || "ABC-123" in file || "6100" in file)
+            assertEquals("The file was saved", state.message?.invoke(state.strings))
+        }
+
+    @Test
     fun aCancelledExportSaysNothing() {
         store.fillWithExamples(Language.EN)
         val state = state(store, platform)

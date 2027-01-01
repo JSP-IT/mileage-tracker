@@ -159,6 +159,34 @@ Mileage Tracker only reads it.
 - **Journeys** have a copy of the name, the code and the identifiers. A later list does not change it, and neither does
   removing the list.
 
+## Journeys for invoices
+
+*Journeys → Journeys for invoices* writes a file of the format `business-suite/customer-journeys`, version 1, which is defined in the suite's
+[integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md#journeys-for-invoices). Mileage Tracker
+only writes it, and Invoicing reads it.
+
+```json
+{
+"format":"business-suite/customer-journeys",
+"version":1,
+"app":"mileage-tracker",
+"exportedAt":"2027-02-19T12:00:00Z",
+"from":"2027-02-01",
+"to":"2027-02-28",
+"journeys":[
+{"id":"c2d4…","version":1,"date":"2027-02-17","origin":"Office","destination":"Customer, Newport","purpose":"Visit for a quote","meters":41000,"customer":{"app":"customer-management","id":"customer:12","name":"Asunto Oy Koivurinne"},"project":{"app":"project-management","id":"project:5","name":"Club room renovation","code":"P-2027-005"}}
+]
+}
+```
+
+- **Which journeys**: the business journeys of the month or the year that is shown, if they have a customer or a project. One of `customer` and
+  `project` can be null, but not both.
+- **Not in it**: private journeys, the vehicle, the odometer, the notes, the rates and the compensation.
+- **`id` and `version`** are the same as in a backup. The identifier lets the receiver notice a journey that comes twice. A journey from a backup
+  made by another program can have an identifier that the format does not allow (1–80 of `A–Z`, `a–z`, `0–9`, `_`, `.`, `:` and `-`), and
+  then the file is not written.
+- **Limits**: UTF-8, 4 MB (4,194,304 bytes) and 5,000 journeys.
+
 ## Planned: Travel Expenses
 
 Not made, and not supported. Travel Expenses is a planned application that does not exist yet. The idea, so that nothing

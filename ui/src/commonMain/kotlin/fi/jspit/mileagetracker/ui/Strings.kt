@@ -44,6 +44,17 @@ interface Strings {
 
     val export: String
     val exported: String
+    val exportForInvoices: String
+    val noCustomerJourneys: String
+
+    fun customerJourneys(
+        journeys: Int,
+        customers: Int,
+        km: String,
+        leftOut: Int,
+    ): String
+
+    val saveFile: String
     val deleteJourney: String
 
     val vehicle: String
@@ -130,6 +141,7 @@ interface Strings {
     val restoreBackup: String
     val backupHint: String
     val backupFile: String
+    val journeysFile: String
     val backupImpossible: String
     val unreadable: String
     val cannotRestore: String
@@ -315,6 +327,27 @@ object En : Strings {
 
     override val export = "Export CSV"
     override val exported = "The file was saved"
+    override val exportForInvoices = "Journeys for invoices"
+    override val noCustomerJourneys = "No business journey of this period has a customer or a project."
+
+    override fun customerJourneys(
+        journeys: Int,
+        customers: Int,
+        km: String,
+        leftOut: Int,
+    ) = listOfNotNull(
+        "${if (journeys == 1) "1 journey" else "$journeys journeys"} of ${if (customers == 1) "1 customer" else "$customers customers"}, $km.",
+        when (leftOut) {
+            0 -> null
+            1 -> "1 business journey without a customer and a project is left out."
+            else -> "$leftOut business journeys without a customer and a project are left out."
+        },
+        "The file has the day, the places, the purpose, the distance, the customer and the project of each journey. " +
+            "It does not have the vehicle, the odometer, the notes, your compensation or private journeys. " +
+            "Choose the file in Invoicing when you make an invoice.",
+    ).joinToString("\n\n")
+
+    override val saveFile = "Save the file"
     override val deleteJourney = "Delete this journey?"
     override val vehicle = "Vehicle"
     override val date = "Date"
@@ -400,6 +433,7 @@ object En : Strings {
     override val backupHint =
         "The backup is a file with everything in the log. It is not encrypted, so keep it in a safe place."
     override val backupFile = "mileage-backup"
+    override val journeysFile = "journeys-for-invoices"
     override val backupImpossible = "A backup could not be made of this log. Nothing was saved."
     override val unreadable = "The file could not be read."
     override val cannotRestore = "This file cannot be restored"
@@ -653,6 +687,27 @@ object Fi : Strings {
 
     override val export = "Vie CSV"
     override val exported = "Tiedosto tallennettiin"
+    override val exportForInvoices = "Matkat laskutukseen"
+    override val noCustomerJourneys = "Millään tämän jakson työmatkalla ei ole asiakasta eikä projektia."
+
+    override fun customerJourneys(
+        journeys: Int,
+        customers: Int,
+        km: String,
+        leftOut: Int,
+    ) = listOfNotNull(
+        "${if (journeys == 1) "1 matka" else "$journeys matkaa"}, ${if (customers == 1) "1 asiakas" else "$customers asiakasta"}, $km.",
+        when (leftOut) {
+            0 -> null
+            1 -> "1 työmatka jää pois, koska sillä ei ole asiakasta eikä projektia."
+            else -> "$leftOut työmatkaa jää pois, koska niillä ei ole asiakasta eikä projektia."
+        },
+        "Tiedostossa on jokaisen matkan päivä, paikat, tarkoitus, pituus, asiakas ja projekti. " +
+            "Siinä ei ole ajoneuvoa, mittarilukemia, muistiinpanoja, omaa korvaustasi eikä yksityisajoja. " +
+            "Valitse tiedosto Laskutuksessa, kun teet laskua.",
+    ).joinToString("\n\n")
+
+    override val saveFile = "Tallenna tiedosto"
     override val deleteJourney = "Poistetaanko tämä matka?"
     override val vehicle = "Ajoneuvo"
     override val date = "Päivä"
@@ -738,6 +793,7 @@ object Fi : Strings {
     override val backupHint =
         "Varmuuskopio on tiedosto, jossa on koko päiväkirja. Sitä ei ole salattu, joten säilytä se turvallisessa paikassa."
     override val backupFile = "ajopaivakirja-varmuuskopio"
+    override val journeysFile = "matkat-laskutukseen"
     override val backupImpossible = "Tästä päiväkirjasta ei voitu tehdä varmuuskopiota. Mitään ei tallennettu."
     override val unreadable = "Tiedostoa ei voitu lukea."
     override val cannotRestore = "Tätä tiedostoa ei voi palauttaa"

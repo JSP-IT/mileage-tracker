@@ -213,6 +213,12 @@ private fun QuestionDialog(
             confirm = s.replace
             action = { state.answer(question.then) }
         }
+        is Question.ExportJourneys -> {
+            title = s.exportForInvoices
+            text = with(question.file) { s.customerJourneys(journeys.size, customers, state.numbers.km(journeys.sumOf { it.meters }), leftOut) }
+            confirm = s.saveFile
+            action = { state.answer(question.then) }
+        }
         is Question.Notice -> return
     }
     AlertDialog(

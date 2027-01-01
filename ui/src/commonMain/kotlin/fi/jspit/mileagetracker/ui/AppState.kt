@@ -34,6 +34,7 @@ import fi.jspit.mileagetracker.io.CsvImport
 import fi.jspit.mileagetracker.io.CsvOptions
 import fi.jspit.mileagetracker.io.CsvTable
 import fi.jspit.mileagetracker.io.ImportPlan
+import fi.jspit.mileagetracker.io.JourneyFile
 import fi.jspit.mileagetracker.io.ReferenceFile
 import fi.jspit.mileagetracker.text.Numbers
 import kotlinx.coroutines.CancellationException
@@ -139,6 +140,12 @@ sealed interface Question {
     ) : Question
 
     data class Replace(
+        val then: () -> Unit,
+    ) : Question
+
+    /** What the file for invoices would have. */
+    data class ExportJourneys(
+        val file: JourneyFile,
         val then: () -> Unit,
     ) : Question
 
@@ -431,6 +438,30 @@ class AppState(
         val name = if (language == Language.FI) "matkat" else "journeys"
         val csv = Csv.export(report, vehicles, language).encodeToByteArray()
         work { if (platform.saveFile("$name-${period.fileName}.csv", csv)) message = { it.exported } }
+    }
+
+    /** The period has journeys for a customer, or there is a list to choose customers from. */
+    val hasCustomerJourneys: Boolean
+        get() = !references.isEmpty || report.rows.any { it.journey.customer != null || it.journey.project != null }
+
+    /** Tells what the file would have, and what not, before it is saved. */
+    fun exportForInvoices() {
+        val file = JourneyFile.of(period.first, period.last, report.rows.map { it.journey })
+        if (file.journeys.isEmpty()) {
+            message = { it.noCustomerJourneys }
+            return
+        }
+        val name = "${strings.journeysFile}-${period.fileName}.json"
+        question =
+            Question.ExportJourneys(file) {
+                work {
+                    val json = file.write(Clock.System.now())
+                    when {
+                        json == null -> message = { it.failed }
+                        platform.saveFile(name, json) -> message = { it.exported }
+                    }
+                }
+            }
     }
 
     fun backUp() =
